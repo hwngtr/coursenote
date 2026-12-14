@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twelve design languages — Elective 2</title>
+    <style>
+      :root {
+        --bg: #0a0a0c;
+        --panel: #121215;
+        --ink: #f1efe8;
+        --muted: rgba(241, 239, 232, 0.55);
+        --line: #26262b;
+        --line-strong: #3a3a42;
+        --signal: #34d399;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body {
+        margin: 0; color: var(--ink); background: var(--bg);
+        font-family: var(--mono); font-size: 14px; line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 140px; }
+      header { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 10px; }
+      .eyebrow { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+      h1 { font-size: clamp(22px, 3vw, 32px); font-weight: 500; letter-spacing: -0.02em; margin: 10px 0 8px; }
+      .lede { color: rgba(241, 239, 232, 0.72); max-width: 64ch; margin: 0; }
+      section { margin-top: 46px; }
+      h2 { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 4px; }
+      .q { font-size: 17px; margin: 0 0 4px; }
+      .sub { font-size: 12px; color: var(--muted); margin: 0 0 18px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
+      .card { border: 1px solid var(--line-strong); background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; }
+      .card:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+      .card[aria-pressed='true'] { border-color: var(--signal); background: rgba(52, 211, 153, 0.05); }
+      .tag { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--signal); }
+      .card h3 { font-size: 14px; font-weight: 500; margin: 0; }
+      .src { font-size: 10px; color: var(--muted); margin-top: -6px; }
+      .card p { margin: 0; font-size: 11.5px; line-height: 1.7; color: rgba(241, 239, 232, 0.62); }
+      .mock { border: 1px solid var(--line); min-height: 150px; }
+      .bar {
+        position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 20;
+        display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+        width: min(1120px, calc(100% - 32px)); padding: 13px 16px;
+        border: 1px solid var(--line-strong); background: rgba(10, 10, 12, 0.92);
+        font-size: 12px; backdrop-filter: blur(8px);
+      }
+      .bar strong { color: var(--signal); letter-spacing: 0.04em; }
+      .bar button {
+        font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+        color: #04120b; background: var(--signal); border: 0; padding: 9px 14px; cursor: pointer;
+      }
+      .bar button:active { transform: translateY(1px); }
+      code { font-family: var(--mono); color: var(--ink); }
+      footer { margin-top: 50px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 11px; }
+      .m { padding: 14px; font-size: 10px; line-height: 1.65; }
+      .m .eb { font-size: 8px; letter-spacing: 0.22em; text-transform: uppercase; }
+      .m .t { font-size: 16px; line-height: 1.15; margin: 7px 0 6px; }
+      .m .b { font-size: 10px; line-height: 1.65; }
+      .m .meta { font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 9px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="eyebrow">Elective 2 — Robotics · design review</div>
+        <h1>Twelve design languages from bubbbly</h1>
+        <p class="lede">
+          bubbbly holds 38 languages. Twelve can carry a text-first reader; these are they.
+          Click one card to make it your pick — a language per row, or just the single
+          overall winner. Tell me the code and I build it through the whole site.
+        </p>
+      </header>
+
+      <section>
+        <h2>Family P · Print &amp; paper</h2>
+        <p class="q">Paper, ink, stamps.</p>
+        <p class="sub">Warm, tactile, printed. Best thread: the lecture as a printed note series.</p>
+        <div class="grid">
+          <article class="card" data-code="P1" data-name="Sealed Letter — founder-letter" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">P1</span><h3>Sealed Letter</h3>
+            <div class="src">bubbbly: founder-letter</div>
+            <div class="mock" style="background:#fdfaf2;color:#2b2a27;padding:16px;border:1px solid #e3dccb;font-family:Georgia,serif">
+              <div style="font-family:ui-monospace;font-size:8px;letter-spacing:.22em;color:#8a8470">AMR · 04 · KINEMATICS</div>
+              <div style="font-size:23px;font-style:italic;line-height:1.1;margin:7px 0 6px">The axle is a lever</div>
+              <div style="font-family:system-ui,sans-serif;font-size:10px;line-height:1.65;color:#5a564c">Two wheel speeds, one centre of rotation. The base only turns because the wheels disagree.</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><span style="width:16px;height:16px;border-radius:50%;background:#1f6b48"></span><span style="font-family:ui-monospace;font-size:7.5px;letter-spacing:.14em;color:#8a8470">SEALED · STUDENT EDITION</span></div>
+            </div>
+            <p>Cream paper stack, soft kraft shadows, serif display, wax-green seal. Ceremony in small gestures; slower and warmer than the current instrument.</p>
+          </article>
+
+          <article class="card" data-code="P2" data-name="Receipt Romance — x-recap-2025" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">P2</span><h3>Receipt Romance</h3>
+            <div class="src">bubbbly: x-recap-2025</div>
+            <div class="mock" style="background:#000;padding:16px">
+              <div style="background:#ffdae0;color:#333;font-family:ui-monospace;padding:12px;box-shadow:0 0 22px rgba(255,107,129,.35)">
+                <div style="color:#ff6b81;font-weight:700;letter-spacing:.18em;font-size:8.5px">CR · 09 · SWARM</div>
+                <div style="font-size:15px;font-weight:700;margin:6px 0">Links are the bill</div>
+                <div style="border-top:1px dashed #d9a3ad;padding-top:6px;font-size:9px">24 robots · 552 links · 23.0 per robot</div>
+                <div style="font-family:cursive;font-size:14px;color:#ff6b81;margin-top:6px">the swarm</div>
+              </div>
+            </div>
+            <p>Black stage, one pink glow, receipt strip with mono print and a handwritten signature. Souvenir energy; the whole page becomes a printout.</p>
+          </article>
+
+          <article class="card" data-code="P3" data-name="Newsprint Glass — color-halftone" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">P3</span><h3>Newsprint Glass</h3>
+            <div class="src">bubbbly: color-halftone</div>
+            <div class="mock" style="background:#f3ecde;color:#1f1c16;padding:16px;font-family:system-ui,sans-serif">
+              <div style="font-size:8.5px;letter-spacing:.08em;color:#8a8470;font-weight:600">CR · 09 · SWARM</div>
+              <div style="font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:6px 0">Links are the bill</div>
+              <div style="font-size:10.5px;line-height:1.6;color:#4a463d">Every robot carries N−1 links. The picture dies at the rate the system grows.</div>
+              <div style="height:30px;margin-top:8px;background-image:radial-gradient(circle,#1f1c16 1.1px,transparent 1.2px);background-size:6px 6px;opacity:.45"></div>
+              <div style="color:#e8252a;font-size:8.5px;font-weight:700;letter-spacing:.06em;margin-top:6px">FIG 3 — BROADCAST</div>
+            </div>
+            <p>Newsprint paper, CMYK dot screens, process red, one glass bar. Heavy sans display; a printed newspaper rather than a screen.</p>
+          </article>
+
+          <article class="card" data-code="P4" data-name="Ink Pond — koi-pond" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">P4</span><h3>Ink Pond</h3>
+            <div class="src">bubbbly: koi-pond</div>
+            <div class="mock" style="background:#E5A868;padding:16px;font-family:Georgia,serif;color:rgba(40,70,75,.92)">
+              <div style="font-size:8px;letter-spacing:.28em;text-transform:uppercase">AMR · 01 · AUTONOMY</div>
+              <div style="font-size:19px;letter-spacing:.28em;text-transform:uppercase;margin:8px 0 6px">The loop</div>
+              <div style="font-family:ui-monospace;font-size:9px;line-height:1.6;color:rgba(30,60,68,.9)">Sense, interpret, decide, act. The world answers.</div>
+              <div style="display:flex;gap:6px;margin-top:10px"><span style="width:32px;height:32px;border-radius:50%;background:#2C97A4"></span><span style="width:32px;height:32px;border-radius:50%;background:#DE3A28"></span><span style="width:32px;height:32px;border-radius:50%;background:#EDE6D3"></span></div>
+            </div>
+            <p>Warm orange paper, cream ink, pond teal and vinyl red, every mark drawn twice (light then dark). Retro print; the most colourful of the twelve.</p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Family T · Screen &amp; terminal</h2>
+        <p class="q">Terminals, casings, phosphor.</p>
+        <p class="sub">Instruments for looking. This is where the current Instrument skin came from.</p>
+        <div class="grid">
+          <article class="card" data-code="T1" data-name="Severed Office — lumon-badge" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">T1</span><h3>Severed Office</h3>
+            <div class="src">bubbbly: lumon-badge</div>
+            <div class="mock" style="background:#52745d;padding:16px">
+              <div style="background:#e6e4d9;border:1px solid #cfcdc0;padding:10px">
+                <div style="background:#082d47;padding:8px">
+                  <div style="background:#111;padding:10px;font-family:ui-monospace;color:#64ffda;box-shadow:inset 0 0 24px rgba(100,255,218,.12)">
+                    <div style="font-size:8px;letter-spacing:.2em;opacity:.7">CRT · CR 09</div>
+                    <div style="font-size:13px;margin:5px 0">LINKS ARE THE BILL</div>
+                    <div style="font-size:8.5px;opacity:.85">24 ROBOTS · 23.0 LINKS EACH</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:8px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#ff3333"></span><span style="font-family:ui-monospace;font-size:7px;letter-spacing:.16em;color:#1a2a1e">POWER</span></div>
+              </div>
+            </div>
+            <p>Office green, beige casing, monitor-blue bezel, mint phosphor. Four type voices with strict jobs. Institutional and warm.</p>
+          </article>
+
+          <article class="card" data-code="T2" data-name="Blueprint Brutal — x-reply-checker" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">T2</span><h3>Blueprint Brutal</h3>
+            <div class="src">bubbbly: x-reply-checker</div>
+            <div class="mock" style="background:#fff;color:#0000CC;padding:14px;border:2px solid #0000CC;font-family:ui-monospace">
+              <div style="font-size:8px;letter-spacing:.2em">CR · 09 · SWARM</div>
+              <div style="font-size:15px;font-weight:700;text-transform:uppercase;margin:6px 0">Links are the bill</div>
+              <div style="font-size:9px;line-height:1.6">EVERY ROBOT CARRIES N−1 LINKS. THE PICTURE DIES AT THE RATE THE SYSTEM GROWS.</div>
+              <div style="display:inline-block;margin-top:8px;padding:4px 8px;border:2px solid #0000CC;box-shadow:3px 3px 0 #0000CC;font-size:8px;letter-spacing:.14em">FIG 3</div>
+            </div>
+            <p>One blue ink, 2px rectangles, hard offset shadows, zero radius. The purest identity; already proven on this site.</p>
+          </article>
+
+          <article class="card" data-code="T3" data-name="Dark Field — ascii-art" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">T3</span><h3>Dark Field</h3>
+            <div class="src">bubbbly: ascii-art</div>
+            <div class="mock" style="background:#0b120c;color:#e9e4cf;padding:16px;border:1px solid #2a3a2c;font-family:ui-monospace">
+              <div style="font-size:8px;letter-spacing:.2em;color:#9aa58f">CR · 09 · SWARM</div>
+              <div style="font-size:14px;margin:6px 0">Links are the bill</div>
+              <div style="font-size:10px;line-height:1.35;color:#9aa58f">@@%#*+=-:. .:-=+*#%@<br />#*+=:.&nbsp;&nbsp;LINKS&nbsp;&nbsp;.:=+*#<br />.:-+*#%@@%#*+=:-.</div>
+              <div style="font-size:8px;color:#d8d2b4;margin-top:8px">24 ROBOTS · 23 LINKS EACH</div>
+            </div>
+            <p>Dark moss ground, cream mono, ASCII density as texture, glass loupe. A terminal greenhouse; text becomes the imagery.</p>
+          </article>
+
+          <article class="card" data-code="T4" data-name="Quiet Console — task-tracking-dashboard" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">T4</span><h3>Quiet Console</h3>
+            <div class="src">bubbbly: task-tracking-dashboard-app</div>
+            <div class="mock" style="background:#f8f9fa;color:#1f2937;padding:14px;font-family:system-ui,sans-serif">
+              <div style="font-size:8px;letter-spacing:.1em;color:#6b7280;text-transform:uppercase">CR 09 · Swarm</div>
+              <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-top:6px">
+                <div style="font-size:12px;font-weight:600">Links are the bill</div>
+                <div style="display:flex;gap:8px;margin-top:6px"><span style="font-size:8px;background:#dcfce7;color:#1e6c41;padding:2px 6px;border-radius:6px">23.0 / robot</span><span style="font-size:8px;background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:6px">24 robots</span></div>
+                <div style="font-family:Courier New,monospace;font-size:16px;margin-top:6px">23.0</div>
+              </div>
+            </div>
+            <p>Soft grey paper, white cards, one confident green, status triplets, mono numerals. Quiet product UI; the least theatrical.</p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Family E · Editorial &amp; stage</h2>
+        <p class="q">Magazines, stadiums, spotlights.</p>
+        <p class="sub">Display type first, prose second. Strongest for headlines; hardest to keep calm over sixteen reports.</p>
+        <div class="grid">
+          <article class="card" data-code="E1" data-name="Warm Editorial — urban-living" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">E1</span><h3>Warm Editorial</h3>
+            <div class="src">bubbbly: urban-living</div>
+            <div class="mock" style="background:#f8f8f8;color:#333;padding:16px;font-family:system-ui,sans-serif">
+              <div style="font-size:8px;letter-spacing:.18em;color:#8B4513;font-weight:600">COLLECTIVE ROBOTICS · 09</div>
+              <div style="font-size:22px;font-weight:400;line-height:1.15;margin:6px 0">Links are the bill</div>
+              <div style="font-size:10px;line-height:1.65;color:#666">Under broadcast every robot carries N−1 links, so the picture dies at the rate the system grows.</div>
+              <div style="border-top:1px solid #ccc;margin-top:10px;padding-top:6px;font-size:8px;letter-spacing:.14em;color:#999">BROADCAST · LOCAL</div>
+            </div>
+            <p>Off-white ground, light display weights, saddle-brown accent, hairline rules, photography does the colour. Quiet luxury.</p>
+          </article>
+
+          <article class="card" data-code="E2" data-name="Burnt Orange Arena — sport-consult" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">E2</span><h3>Burnt Orange Arena</h3>
+            <div class="src">bubbbly: sport-consult-page</div>
+            <div class="mock" style="background:#0f0f0f;color:#fff8f0;padding:16px;font-family:system-ui,sans-serif">
+              <div style="font-size:8px;letter-spacing:.18em;color:#cc5500">CR · 09 · SWARM</div>
+              <div style="font-size:22px;font-weight:800;line-height:1.05;margin:6px 0">LINKS ARE THE BILL</div>
+              <div style="font-size:10px;line-height:1.6;color:rgba(255,248,240,.7)">Every robot carries N−1 links. The picture dies at the rate the system grows.</div>
+              <div style="display:flex;gap:10px;align-items:baseline;margin-top:10px"><span style="font-size:30px;font-weight:800">23.0</span><span style="font-size:8px;letter-spacing:.16em;color:#cc5500">PER ROBOT</span></div>
+            </div>
+            <p>Black stadium, burnt orange as the only hue, heavy 800 weights, giant numerals. Athletic and loud; least suited to long prose.</p>
+          </article>
+
+          <article class="card" data-code="E3" data-name="Velvet Vinyl — jukebox" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">E3</span><h3>Velvet Vinyl</h3>
+            <div class="src">bubbbly: jukebox</div>
+            <div class="mock" style="background:#0c090e;padding:16px">
+              <div style="background:radial-gradient(circle at 50% 30%,#2a1430,#0c090e 70%);padding:16px;border:1px solid rgba(255,230,245,.1)">
+                <div style="font-family:Georgia,serif;font-size:26px;line-height:.9;color:#fff;letter-spacing:-.02em">Links<br />are the bill</div>
+                <div style="font-size:8px;letter-spacing:.16em;color:rgba(255,255,255,.45);margin-top:8px">CR · 09 · SWARM</div>
+                <div style="width:34px;height:34px;border-radius:50%;background:#000;border:1px solid rgba(255,214,236,.35);margin-top:10px"></div>
+              </div>
+            </div>
+            <p>Black plum stage, one spotlight, serif at 92px, pink glow, container-unit cards. Late-night and cinematic; heavy on display type.</p>
+          </article>
+
+          <article class="card" data-code="E4" data-name="Advent Cottage — countdown-calendar" tabindex="0" role="button" aria-pressed="false">
+            <span class="tag">E4</span><h3>Advent Cottage</h3>
+            <div class="src">bubbbly: countdown-calendar</div>
+            <div class="mock" style="background:#dedbd6;padding:16px">
+              <div style="background:#f6ecdb;border:2px solid #1b1716;border-radius:2px;padding:14px;transform:rotate(-.4deg);box-shadow:3px 4px 0 rgba(120,90,40,.25)">
+                <div style="font-size:8px;letter-spacing:.2em;color:rgba(27,23,22,.58)">CR · 09 · SWARM</div>
+                <div style="font-family:Georgia,serif;font-size:20px;line-height:1.1;margin:6px 0;color:#1b1716">Links are the bill</div>
+                <div style="font-size:10px;line-height:1.6;color:rgba(27,23,22,.7)">Every robot carries N−1 links. The picture dies at the rate the system grows.</div>
+                <div style="margin-top:8px;width:22px;height:22px;background:#fff;border:1px solid rgba(27,23,22,.2);font-size:7px;text-align:center;line-height:22px">QR</div>
+              </div>
+            </div>
+            <p>Warm cream paper, hand-drawn wobble outlines, paper flaps, serif labels. Storybook craft; the most handmade direction.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer>
+        The other 26 bubbbly languages are 3D demos, device replicas, canvas toys and login/gallery
+        one-offs — they can't carry a text-first reader, though a few earn a place inside a theme
+        (<code>ants</code>, <code>flower-life</code>, <code>brew</code>). Click a card, then copy your pick.
+      </footer>
+    </div>
+
+    <div class="bar">
+      <span>Your pick: <strong id="pick">none yet</strong></span>
+      <button id="copy" type="button">Copy pick</button>
+    </div>
+
+    <script>
+      const cards = [...document.querySelectorAll('.card')];
+      const pick = document.getElementById('pick');
+      const chosen = new Map();
+      const familyOf = (code) => code[0];
+      const render = () => {
+        const parts = ['P', 'T', 'E'].map((k) => chosen.get(k)).filter(Boolean);
+        pick.textContent = parts.length
+          ? parts.map((c) => c.dataset.code + ' ' + c.dataset.name).join('  ·  ')
+          : 'none yet';
+      };
+      cards.forEach((card) => {
+        const choose = () => {
+          cards.forEach((other) => {
+            if (familyOf(other.dataset.code) === familyOf(card.dataset.code)) {
+              other.setAttribute('aria-pressed', 'false');
+            }
+          });
+          chosen.set(familyOf(card.dataset.code), card);
+          card.setAttribute('aria-pressed', 'true');
+          render();
+        };
+        card.addEventListener('click', choose);
+        card.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
+        });
+      });
+      document.getElementById('copy').addEventListener('click', async () => {
+        const parts = ['P', 'T', 'E'].map((k) => chosen.get(k)).filter(Boolean);
+        const text = parts.length
+          ? parts.map((c) => c.dataset.code + ' ' + c.dataset.name).join('\n')
+          : 'no pick yet';
+        try { await navigator.clipboard.writeText(text); } catch (e) { /* clipboard may be blocked; the bar still shows it */ }
+        const btn = document.getElementById('copy');
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy pick'; }, 1600);
+      });
+    </script>
+  </body>
+</html>

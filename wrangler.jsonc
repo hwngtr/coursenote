@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "elective2-robotics",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "elec2.hwngtr.dev", "custom_domain": true }
+  ]
+}

@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Instrument — robotics figure lab</title>
+<style>
+  /* One accent per direction. Everything else is graphite, hairlines, bone. */
+  :root {
+    --bg: #08090a;
+    --panel: #0b0d0f;
+    --line: rgba(198, 206, 208, 0.14);
+    --line-soft: rgba(198, 206, 208, 0.07);
+    --ink: #d2d4d0;
+    --muted: rgba(210, 212, 208, 0.55);
+    --faint: rgba(210, 212, 208, 0.48);
+    --accent: #f0853c;
+    --grid: rgba(198, 206, 208, 0.055);
+    --mono: Consolas, 'Andale Mono', 'Ubuntu Mono', ui-monospace, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --serif: Georgia, 'Times New Roman', serif;
+    --r: 3px;
+  }
+  :root[data-direction='blueprint'] {
+    --bg: #060a0f;
+    --panel: #08111a;
+    --line: rgba(150, 194, 214, 0.2);
+    --line-soft: rgba(150, 194, 214, 0.09);
+    --ink: #cfe3ec;
+    --muted: rgba(207, 227, 236, 0.58);
+    --faint: rgba(207, 227, 236, 0.3);
+    --accent: #7fd4ff;
+    --grid: rgba(150, 194, 214, 0.08);
+  }
+  :root[data-direction='terminal'] {
+    --bg: #050806;
+    --panel: #071009;
+    --line: rgba(160, 210, 172, 0.16);
+    --line-soft: rgba(160, 210, 172, 0.07);
+    --ink: #cfe6cf;
+    --muted: rgba(207, 230, 207, 0.55);
+    --faint: rgba(207, 230, 207, 0.28);
+    --accent: #9ae86f;
+    --grid: rgba(160, 210, 172, 0.06);
+  }
+  * { box-sizing: border-box; }
+  h1, h2, h3, p, figure { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    padding: 0 0 120px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- grid overlay (direction-dependent) ---------- */
+  .blueprint {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+  }
+  :root[data-grid='on'] .blueprint { opacity: 1; }
+
+  header.top { padding: 54px 0 26px; position: relative; z-index: 1; }
+  .kicker {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  h1 {
+    font-family: var(--sans); font-weight: 500; font-size: clamp(26px, 3.4vw, 38px);
+    line-height: 1.05; letter-spacing: -0.01em; margin: 14px 0 12px;
+  }
+  .lede { max-width: 56ch; color: var(--muted); font-size: 14px; line-height: 1.65; }
+  .lede b { color: var(--ink); font-weight: 500; }
+
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center;
+    margin: 28px 0 0; padding: 12px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .bar span b { color: var(--ink); font-weight: 400; }
+  .bar .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 7px; }
+
+  h2.sect {
+    font-family: var(--mono); font-weight: 400; font-size: 12px;
+    margin: 46px 0 6px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink); padding-bottom: 8px; border-bottom: 1px solid var(--line-soft);
+  }
+  p.sectnote { color: var(--muted); font-size: 12.5px; line-height: 1.6; margin-bottom: 18px; }
+
+  /* ---------- interactive plates ---------- */
+  .live { display: grid; grid-template-columns: 1fr; gap: 16px; position: relative; z-index: 1; }
+  @media (min-width: 900px) { .live { grid-template-columns: 1.35fr 1fr; } .live .wide { grid-column: 1 / -1; } }
+
+  .plate {
+    display: flex; flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    overflow: hidden;
+    position: relative;
+  }
+  .plate-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+    padding: 9px 12px; border-bottom: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .plate-head b { color: var(--ink); font-weight: 400; letter-spacing: 0.16em; }
+  .plate-head .tag { color: var(--muted); }
+  canvas { display: block; width: 100%; height: auto; touch-action: none; }
+  .plate canvas { aspect-ratio: 2.1 / 1; }
+  .plate[data-plate='radar'] canvas, .plate[data-plate='field'] canvas { aspect-ratio: 1.2 / 1; }
+  .plate-foot {
+    margin-top: auto;
+    display: flex; flex-wrap: wrap; gap: 10px 20px;
+    padding: 8px 12px 10px; border-top: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .plate-foot span b { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .plate-foot .hint { margin-left: auto; color: var(--faint); }
+
+  /* ---------- catalogue ---------- */
+  .cat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; position: relative; z-index: 1; }
+  @media (max-width: 700px) { .cat { grid-template-columns: 1fr; } }
+  .cat .plate canvas { aspect-ratio: 1.8 / 1; }
+  .cat figcaption {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 8px 12px 10px; border-top: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .cat .num { color: var(--muted); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+  .cat .nm { color: var(--muted); }
+  .cat .nt { margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 48%; }
+
+  /* ---------- configurator ---------- */
+  .cfg {
+    position: fixed; right: 18px; bottom: 18px; z-index: 40;
+    width: 292px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .cfg-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-bottom: 1px solid var(--line-soft);
+    text-transform: uppercase; letter-spacing: 0.16em; color: var(--faint);
+  }
+  .cfg-head b { color: var(--ink); font-weight: 400; }
+  .cfg-toggle {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    font: inherit; padding: 3px 7px; border-radius: 2px; cursor: pointer;
+  }
+  .cfg-body { padding: 12px; display: grid; gap: 12px; }
+  .cfg.collapsed .cfg-body, .cfg.collapsed .cfg-foot { display: none; }
+  .row { display: grid; gap: 6px; }
+  .row > label { display: flex; justify-content: space-between; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .row > label b { color: var(--ink); font-weight: 400; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+  .seg button {
+    flex: 1; padding: 6px 4px; border: 0; border-right: 1px solid var(--line);
+    background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-checked='true'] { background: rgba(210, 212, 208, 0.14); color: var(--ink); }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button {
+    width: 26px; height: 22px; border-radius: 2px; border: 1px solid var(--line);
+    cursor: pointer; position: relative;
+  }
+  .swatches button[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; }
+  .toggle input { accent-color: var(--accent); }
+  .cfg-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+  .cfg-foot button {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    font: inherit; padding: 5px 8px; border-radius: 2px; cursor: pointer;
+  }
+  .cfg-foot button.primary { border-color: var(--line-strong, rgba(210,212,208,0.35)); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  canvas:focus-visible { outline-offset: 0; }
+  .cfg-note { padding: 0 12px 12px; color: var(--faint); line-height: 1.45; }
+  .saved { display: flex; flex-wrap: wrap; gap: 6px; }
+  .saved button {
+    border: 1px solid var(--line-soft); background: transparent; color: var(--muted);
+    font: inherit; padding: 3px 6px; border-radius: 2px; cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blueprint { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="blueprint" aria-hidden="true"></div>
+<div class="wrap">
+
+  <header class="top">
+    <p class="kicker">Elective 2 · figure system · lab</p>
+    <h1>Instrument</h1>
+    <p class="lede">The reader’s figures as <b>instruments</b>, not illustrations: a dark console ground, hairline rules, mono micro-labels, and exactly one signal colour for the channel under study. Every plate is live — probe it, drag it, toggle a channel — because a robotics figure should behave like a readout, not a poster.</p>
+    <div class="bar">
+      <span><i class="dot"></i>one accent <b>signal</b></span>
+      <span>ground <b>graphite</b></span>
+      <span>type <b>mono · 8–10 px</b></span>
+      <span>motion <b>120–900 ms ease-out</b></span>
+      <span id="dirLabel">direction <b>instrument</b></span>
+    </div>
+  </header>
+
+  <h2 class="sect">Interactive plates</h2>
+  <p class="sectnote">Four instruments from the course. Hover to probe, drag to scrub, click a channel to mute it. Arrow keys move the probe when a plate has focus.</p>
+
+  <section class="live">
+    <figure class="plate wide" data-plate="trace">
+      <div class="plate-head"><span><b>PLATE 01</b> · live trace</span><span class="tag">AMR · 01</span><span>drift over 6 m</span></div>
+      <canvas id="trace" width="1080" height="630" tabindex="0" role="slider" aria-label="Probe position along the six-metre drift trace" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2.4" aria-valuetext="2.40 metres"></canvas>
+      <div class="plate-foot">
+        <span>probe <b id="traceX">2.40 m</b></span>
+        <span>open loop <b id="traceA">0.31 m</b></span>
+        <span>with correction <b id="traceB">0.08 m</b></span>
+        <span class="chans"><button type="button" data-ch="a" aria-pressed="true">A · open</button><button type="button" data-ch="b" aria-pressed="true">B · corrected</button></span>
+        <span class="hint">drag · ← →</span>
+      </div>
+    </figure>
+
+    <figure class="plate" data-plate="radar">
+      <div class="plate-head"><span><b>PLATE 02</b> · sweep</span><span class="tag">AMR · 02</span></div>
+      <canvas id="radar" width="720" height="620" role="img" aria-label="Rotating sensor sweep with detected returns"></canvas>
+      <div class="plate-foot">
+        <span>returns <b id="radarN">0</b></span>
+        <span>nearest <b id="radarD">—</b></span>
+        <span class="hint">hover a return</span>
+      </div>
+    </figure>
+
+    <figure class="plate" data-plate="field">
+      <div class="plate-head"><span><b>PLATE 03</b> · attractor</span><span class="tag">CR · 10</span></div>
+      <canvas id="field" width="720" height="620" tabindex="0" role="application" aria-label="Vector field; arrow keys move the attractor" aria-describedby="fieldHint"></canvas>
+      <div class="plate-foot">
+        <span>α <b id="fieldA">0.55</b></span>
+        <span>flow <b id="fieldF">+0.21</b></span>
+        <span class="hint" id="fieldHint">drag or ← ↑ → ↓ the attractor</span>
+      </div>
+    </figure>
+  </section>
+
+  <h2 class="sect">Catalogue</h2>
+  <p class="sectnote">The twenty plates, restyled to the same instrument language. Static on purpose: the catalogue is for choosing shapes, the live set is for choosing behaviour.</p>
+  <section class="cat" id="cat"></section>
+</div>
+
+<aside class="cfg" id="cfg" aria-label="Configurator">
+  <div class="cfg-head"><span><b>Configurator</b> · dev</span><button class="cfg-toggle" id="cfgToggle" type="button" aria-expanded="true" aria-controls="cfgBody">–</button></div>
+  <div class="cfg-body" id="cfgBody">
+    <div class="row">
+      <label>direction</label>
+      <div class="seg" data-key="direction" role="radiogroup" aria-label="Direction">
+        <button type="button" role="radio" data-v="instrument" aria-checked="true" tabindex="0">Instrument</button>
+        <button type="button" role="radio" data-v="blueprint" aria-checked="false" tabindex="-1">Blueprint</button>
+        <button type="button" role="radio" data-v="terminal" aria-checked="false" tabindex="-1">Terminal</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>accent <b id="accentHex">#f0853c</b></label>
+      <div class="swatches" data-key="accent">
+        <button type="button" data-v="#f0853c" style="background:#f0853c" aria-label="Amber" aria-pressed="true"></button>
+        <button type="button" data-v="#e2563d" style="background:#e2563d" aria-label="Signal red" aria-pressed="false"></button>
+        <button type="button" data-v="#7fd4ff" style="background:#7fd4ff" aria-label="Ice" aria-pressed="false"></button>
+        <button type="button" data-v="#9ae86f" style="background:#9ae86f" aria-label="Phosphor" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div class="row toggle"><label for="gridOn">blueprint grid</label><input id="gridOn" type="checkbox" checked></div>
+    <div class="row toggle"><label for="grainOn">surface noise</label><input id="grainOn" type="checkbox"></div>
+    <div class="row toggle"><label for="drawOn">draw-in on scroll</label><input id="drawOn" type="checkbox" checked></div>
+    <div class="row">
+      <label>density</label>
+      <div class="seg" data-key="density" role="radiogroup" aria-label="Density">
+        <button type="button" role="radio" data-v="compact" aria-checked="false" tabindex="-1">Compact</button>
+        <button type="button" role="radio" data-v="roomy" aria-checked="true" tabindex="0">Roomy</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>saved</label>
+      <div class="saved" id="savedList"></div>
+    </div>
+  </div>
+  <div class="cfg-foot">
+    <button type="button" id="save">Save</button>
+    <button type="button" id="reset">Reset</button>
+    <button type="button" id="copyJson">Copy config</button>
+    <button type="button" class="primary" id="copyLink">Copy link</button>
+  </div>
+  <p class="cfg-note" id="cfgNote">Dev-only surface. The chosen config ships as fixed values and this panel disappears.</p>
+</aside>
+
+<script>
+(() => {
+  /* ============================ config ============================ */
+  const DEFAULTS = Object.freeze({
+    direction: 'instrument',
+    accent: '#f0853c',
+    grid: true,
+    grain: false,
+    draw: true,
+    density: 'roomy',
+  });
+  const ACCENTS = { instrument: '#f0853c', blueprint: '#7fd4ff', terminal: '#9ae86f' };
+  const read = () => {
+    try {
+      const raw = new URLSearchParams(location.search).get('c');
+      if (raw) return { ...DEFAULTS, ...JSON.parse(atob(raw)) };
+      const stored = localStorage.getItem('elective2.lab.config');
+      if (stored) return { ...DEFAULTS, ...JSON.parse(stored) };
+    } catch { /* ignore */ }
+    return { ...DEFAULTS };
+  };
+  let config = read();
+
+  const root = document.documentElement;
+  const apply = (next, animate = true) => {
+    config = { ...config, ...next };
+    root.dataset.direction = config.direction;
+    root.dataset.grid = config.grid ? 'on' : 'off';
+    root.dataset.grain = config.grain ? 'on' : 'off';
+    root.dataset.density = config.density;
+    root.style.setProperty('--accent', config.accent);
+    const label = document.getElementById('dirLabel');
+    if (label) label.innerHTML = `direction <b>${config.direction}</b>`;
+    const hex = document.getElementById('accentHex');
+    if (hex) hex.textContent = config.accent;
+    document.querySelectorAll('.seg[data-key]').forEach((seg) => {
+      seg.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.v === config[seg.dataset.key];
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+    });
+    document.querySelectorAll('.seg[role="radiogroup"]').forEach((seg) => {
+    seg.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const buttons = [...seg.querySelectorAll('button[data-v]')];
+      const current = buttons.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+      const next = (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].focus();
+      buttons[next].click();
+    });
+  });
+  document.querySelectorAll('.swatches[data-key]').forEach((seg) => {
+      seg.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.v === config.accent));
+      });
+    });
+    const g = document.getElementById('gridOn');
+    if (g) g.checked = config.grid;
+    const gr = document.getElementById('grainOn');
+    if (gr) gr.checked = config.grain;
+    const d = document.getElementById('drawOn');
+    if (d) d.checked = config.draw;
+    for (const plate of plates) plate.redraw(animate);
+    try { localStorage.setItem('elective2.lab.config', JSON.stringify(config)); } catch { /* file:// */ }
+    try { history.replaceState(null, '', '?c=' + btoa(JSON.stringify(config))); } catch { /* file:// */ }
+  };
+
+  /* ============================ canvas kit ============================ */
+  const MONO = "Consolas, 'Andale Mono', ui-monospace, monospace";
+  const parse = (hex) => {
+    const h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  };
+  const accent = (a = 1) => {
+    const [r, g, b] = parse(getComputedStyle(root).getPropertyValue('--accent').trim() || '#f0853c');
+    return `rgba(${r},${g},${b},${a})`;
+  };
+  const bone = (a = 0.55) => `rgba(210,212,208,${a})`;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const rand = (seed) => {
+    let s = seed >>> 0;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  };
+
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  const fit = (canvas) => {
+    const ratio = dpr();
+    const cssW = canvas.clientWidth || canvas.width;
+    const shape = Number(canvas.dataset.ratio || 1.8);
+    const cssH = cssW / shape;
+    canvas.style.height = cssH + 'px';
+    const w = Math.round(cssW * ratio);
+    const h = Math.round(cssH * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return { ctx, w: cssW, h: cssH };
+  };
+
+  let grainTile = null;
+  const grainSprite = () => {
+    if (grainTile) return grainTile;
+    const c = document.createElement('canvas');
+    c.width = c.height = 150;
+    const g = c.getContext('2d');
+    const img = g.createImageData(150, 150);
+    const r = rand(41);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 110 + r() * 145;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    grainTile = c;
+    return c;
+  };
+
+  const ground = (ctx, w, h) => {
+    ctx.fillStyle = getComputedStyle(root).getPropertyValue('--panel').trim() || '#0b0d0f';
+    ctx.fillRect(0, 0, w, h);
+    if (config.grid) {
+      ctx.strokeStyle = getComputedStyle(root).getPropertyValue('--grid').trim() || 'rgba(198,206,208,0.055)';
+      ctx.lineWidth = 1;
+      const step = 24;
+      ctx.beginPath();
+      for (let x = 0; x < w; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, h); }
+      for (let y = 0; y < h; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); }
+      ctx.stroke();
+    }
+    if (config.grain) {
+      const tile = grainSprite();
+      ctx.save();
+      ctx.globalAlpha = 0.05;
+      ctx.globalCompositeOperation = 'overlay';
+      for (let x = 0; x < w; x += 150) for (let y = 0; y < h; y += 150) ctx.drawImage(tile, x, y);
+      ctx.restore();
+    }
+  };
+
+  const label = (ctx, text, x, y, opts = {}) => {
+    const { size = 9, color = bone(0.6), align = 'left', track = 0.12, upper = true } = opts;
+    const chars = [...(upper ? text.toUpperCase() : text)];
+    ctx.save();
+    ctx.font = `${size}px ${MONO}`;
+    ctx.fillStyle = color;
+    const widths = chars.map((c) => ctx.measureText(c).width);
+    const total = widths.reduce((a, b) => a + b, 0) + track * size * (chars.length - 1);
+    let cx = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
+    chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i] + track * size; });
+    ctx.restore();
+  };
+
+  const hair = (ctx, x1, y1, x2, y2, color = bone(0.16), width = 1) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+  };
+
+  const dot = (ctx, x, y, r, color) => {
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  };
+
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+  /* ============================ PLATE 01 · trace ============================ */
+  const trace = (() => {
+    const canvas = document.getElementById('trace');
+    canvas.dataset.ratio = '2.1';
+    const state = { probe: 0.4, a: true, b: true, t: 1, raf: 0, hover: false };
+    const data = (() => {
+      const r = rand(17);
+      const a = [];
+      const b = [];
+      let va = 0.5;
+      let vb = 0.5;
+      for (let i = 0; i < 160; i += 1) {
+        va += (r() - 0.5) * 0.12 + 0.0035;
+        vb += (r() - 0.5) * 0.07 - (vb - 0.18) * 0.02;
+        a.push(Math.max(0.05, Math.min(0.95, va)));
+        b.push(Math.max(0.02, Math.min(0.6, vb)));
+      }
+      return { a, b };
+    })();
+    const at = (arr, t) => {
+      const i = Math.min(arr.length - 1, Math.max(0, Math.round(t * (arr.length - 1))));
+      return arr[i];
+    };
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const pad = { l: 46, r: 18, t: 22, b: 34 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+      const xOf = (t) => pad.l + t * plotW;
+      const yOf = (v) => pad.t + (1 - v) * plotH;
+      const reveal = config.draw ? state.t : 1;
+
+      label(ctx, 'm', pad.l - 28, pad.t + 8, { size: 8 });
+      label(ctx, '0', pad.l - 8, pad.t + plotH + 4, { size: 8, align: 'right' });
+      label(ctx, '6 m', pad.l + plotW, pad.t + plotH + 16, { size: 8, align: 'right' });
+      hair(ctx, pad.l, pad.t + plotH, pad.l + plotW, pad.t + plotH, bone(0.28));
+      for (let i = 0; i <= 6; i += 1) {
+        const x = xOf(i / 6);
+        hair(ctx, x, pad.t + plotH, x, pad.t + plotH + 4, bone(0.22));
+        if (i % 2 === 0) label(ctx, `${i}`, x, pad.t + plotH + 16, { size: 8, align: 'center' });
+      }
+
+      const drawSeries = (arr, color, width, filled) => {
+        ctx.save();
+        ctx.beginPath();
+        const n = Math.max(2, Math.floor(reveal * arr.length));
+        for (let i = 0; i < n; i += 1) {
+          const x = xOf(i / (arr.length - 1));
+          const y = yOf(arr[i]);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        if (filled && n > 2) {
+          ctx.lineTo(xOf((n - 1) / (arr.length - 1)), pad.t + plotH);
+          ctx.lineTo(xOf(0), pad.t + plotH);
+          ctx.closePath();
+          ctx.fillStyle = color.replace(/,[\d.]+\)$/, ',0.07)');
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      if (state.a) drawSeries(data.a, accent(0.95), 1.6, false);
+      if (state.b) drawSeries(data.b, bone(0.55), 1.1, true);
+
+      if (reveal > 0.98) {
+        const px = xOf(state.probe);
+        hair(ctx, px, pad.t, px, pad.t + plotH, bone(0.3));
+        [['a', data.a, accent(1), 'open loop'], ['b', data.b, bone(0.8), 'corrected']].forEach(([key, arr, color, name]) => {
+          if (!state[key]) return;
+          const v = at(arr, state.probe);
+          dot(ctx, px, yOf(v), 2.6, color);
+          const flip = state.probe > 0.66;
+          label(ctx, `${name} ${v.toFixed(2)} m`, px + (flip ? -8 : 8), yOf(v) - 8, { size: 8, align: flip ? 'right' : 'left', color });
+        });
+        label(ctx, `${(state.probe * 6).toFixed(2)} m`, px, pad.t - 6, { size: 8, align: 'center', color: bone(0.5) });
+      }
+
+      const xv = document.getElementById('traceX');
+      const av = document.getElementById('traceA');
+      const bv = document.getElementById('traceB');
+      if (xv) xv.textContent = `${(state.probe * 6).toFixed(2)} m`;
+      canvas.setAttribute('aria-valuenow', (state.probe * 6).toFixed(2));
+      canvas.setAttribute('aria-valuetext', `${(state.probe * 6).toFixed(2)} metres`);
+      if (av) av.textContent = state.a ? `${at(data.a, state.probe).toFixed(2)} m` : 'muted';
+      if (bv) bv.textContent = state.b ? `${at(data.b, state.probe).toFixed(2)} m` : 'muted';
+    };
+
+    const animateIn = () => {
+      cancelAnimationFrame(state.raf);
+      if (!config.draw || reduced()) { state.t = 1; draw(); return; }
+      state.t = 0;
+      const start = performance.now();
+      const tick = (now) => {
+        state.t = Math.min(1, ease((now - start) / 820));
+        draw();
+        if (state.t < 1) state.raf = requestAnimationFrame(tick);
+      };
+      state.raf = requestAnimationFrame(tick);
+    };
+
+    const setFromEvent = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      state.probe = Math.min(0.99, Math.max(0.01, (x * rect.width - 46) / (rect.width - 64)));
+      draw();
+    };
+
+    let dragging = false;
+    canvas.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      canvas.setPointerCapture(event.pointerId);
+      setFromEvent(event);
+    });
+    canvas.addEventListener('pointermove', (event) => { if (dragging) setFromEvent(event); });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+    canvas.addEventListener('lostpointercapture', () => { dragging = false; });
+    canvas.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      state.probe = Math.min(0.99, Math.max(0.01, state.probe + (event.key === 'ArrowRight' ? 0.02 : -0.02)));
+      draw();
+    });
+    document.querySelectorAll('[data-ch]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.ch;
+        state[key] = !state[key];
+        button.setAttribute('aria-pressed', String(state[key]));
+        draw();
+      });
+    });
+    canvas.style.cursor = 'crosshair';
+
+    return { canvas, draw, redraw: draw, animateIn, reset: () => { state.probe = 0.4; state.a = true; state.b = true; } };
+  })();
+
+  /* ============================ PLATE 02 · radar ============================ */
+  const radar = (() => {
+    const canvas = document.getElementById('radar');
+    canvas.dataset.ratio = '1.2';
+    const state = { angle: 0, raf: 0, on: false, hover: null };
+    const r = rand(53);
+    const blips = Array.from({ length: 9 }, () => ({
+      a: r() * Math.PI * 2,
+      d: 0.28 + r() * 0.62,
+      seen: 0,
+    }));
+    const seenAlpha = (blip) => Math.max(0, 1 - ((state.angle - blip.a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 1.6));
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const cx = w / 2;
+      const cy = h / 2 + 6;
+      const R = Math.min(w, h) * 0.4;
+      for (let ring = 1; ring <= 4; ring += 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, (R * ring) / 4, 0, Math.PI * 2);
+        ctx.strokeStyle = bone(ring === 4 ? 0.22 : 0.1);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i / 12) * Math.PI * 2;
+        hair(ctx, cx + Math.cos(a) * R * 0.94, cy + Math.sin(a) * R * 0.94, cx + Math.cos(a) * R, cy + Math.sin(a) * R, bone(0.18));
+      }
+      label(ctx, 'r', cx - 8, cy - R - 6, { size: 8 });
+      label(ctx, '0°', cx + R * 0.72, cy - R * 0.72, { size: 8 });
+
+      /* sweep */
+      ctx.save();
+      const beam = ctx.createLinearGradient(cx, cy, cx + Math.cos(state.angle) * R, cy + Math.sin(state.angle) * R);
+      beam.addColorStop(0, accent(0.22));
+      beam.addColorStop(1, accent(0));
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, state.angle - 0.5, state.angle);
+      ctx.closePath();
+      ctx.fill();
+      hair(ctx, cx, cy, cx + Math.cos(state.angle) * R, cy + Math.sin(state.angle) * R, accent(0.7), 1.2);
+      ctx.restore();
+
+      let nearest = null;
+      blips.forEach((blip, i) => {
+        const a = seenAlpha(blip);
+        if (a <= 0.02) return;
+        const x = cx + Math.cos(blip.a) * R * blip.d;
+        const y = cy + Math.sin(blip.a) * R * blip.d;
+        const hot = state.hover === i;
+        dot(ctx, x, y, hot ? 4 : 2.6, hot ? accent(1) : accent(0.15 + a * 0.6));
+        if (hot) {
+          hair(ctx, x, y, cx + Math.cos(blip.a) * R, cy + Math.sin(blip.a) * R, accent(0.4));
+          label(ctx, `${Math.round(blip.a * 180 / Math.PI)}° · ${(blip.d * 4.2).toFixed(1)} m`, x + 8, y - 8, { size: 8, color: accent(0.9) });
+        }
+        if (!nearest || blip.d < nearest.d) nearest = blip;
+      });
+      dot(ctx, cx, cy, 2.4, bone(0.7));
+      label(ctx, 'return', cx + 8, cy + 14, { size: 8 });
+
+      const n = document.getElementById('radarN');
+      const d = document.getElementById('radarD');
+      if (n) n.textContent = String(blips.length);
+      if (d) d.textContent = nearest ? `${(nearest.d * 4.2).toFixed(1)} m` : '—';
+    };
+
+    const tick = () => {
+      if (!state.on) return;
+      state.angle = (state.angle + 0.012) % (Math.PI * 2);
+      draw();
+      state.raf = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (state.on) return;
+      state.on = true;
+      if (reduced()) { draw(); return; }
+      state.raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { state.on = false; cancelAnimationFrame(state.raf); };
+
+    canvas.addEventListener('pointermove', (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - (rect.height / 2 + 6);
+      state.hover = null;
+      blips.forEach((blip, i) => {
+        const bx = Math.cos(blip.a) * Math.min(rect.width, rect.height) * 0.4 * blip.d;
+        const by = Math.sin(blip.a) * Math.min(rect.width, rect.height) * 0.4 * blip.d;
+        if (Math.hypot(bx - x, by - y) < 14) state.hover = i;
+      });
+      draw();
+    });
+    canvas.addEventListener('pointerleave', () => { state.hover = null; draw(); });
+
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? start() : stop())), { threshold: 0.2 });
+    io.observe(canvas);
+
+    return { canvas, draw, redraw: draw, animateIn: () => {}, reset: () => {} };
+  })();
+
+  /* ============================ PLATE 03 · field ============================ */
+  const field = (() => {
+    const canvas = document.getElementById('field');
+    canvas.dataset.ratio = '1.2';
+    const state = { cx: 0.68, cy: 0.42, dragging: false, alpha: 0.55 };
+
+    const flowAt = (nx, ny, w, h) => {
+      const dx = state.cx * w - nx;
+      const dy = state.cy * h - ny;
+      const d = Math.hypot(dx, dy) + 1;
+      return { a: Math.atan2(dy, dx) + Math.sin(d / 44) * 0.55, d };
+    };
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const cx = state.cx * w;
+      const cy = state.cy * h;
+      for (let y = 26; y < h - 18; y += 20) {
+        for (let x = 20; x < w - 16; x += 20) {
+          const { a, d } = flowAt(x, y, w, h);
+          const len = 6 + Math.min(6, 220 / d);
+          const tint = 0.1 + Math.min(0.18, 12 / d);
+          hair(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, bone(tint));
+        }
+      }
+      let px = w * 0.16;
+      let py = h * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      for (let i = 0; i < 120; i += 1) {
+        const { a } = flowAt(px, py, w, h);
+        px += Math.cos(a) * 4.6;
+        py += Math.sin(a) * 4.6;
+        ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = accent(0.85);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      dot(ctx, cx, cy, 4, accent(1));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.strokeStyle = accent(0.35);
+      ctx.stroke();
+      ctx.restore();
+      label(ctx, 'attractor', cx + 18, cy + 3, { size: 8, color: accent(0.85) });
+      label(ctx, 'α̂', 16, 18, { size: 8 });
+
+      const a = document.getElementById('fieldA');
+      const f = document.getElementById('fieldF');
+      if (a) a.textContent = (0.2 + (1 - state.cy) * 0.7).toFixed(2);
+      if (f) f.textContent = (state.cx - 0.5 > 0 ? '+' : '') + (state.cx - 0.5).toFixed(2);
+    };
+
+    const move = (event) => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      state.cx = Math.min(0.96, Math.max(0.04, (event.clientX - rect.left) / rect.width));
+      state.cy = Math.min(0.94, Math.max(0.06, (event.clientY - rect.top) / rect.height));
+      draw();
+    };
+    canvas.addEventListener('pointerdown', (event) => {
+      state.dragging = true;
+      canvas.setPointerCapture(event.pointerId);
+      move(event);
+    });
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', () => { state.dragging = false; });
+    canvas.addEventListener('pointercancel', () => { state.dragging = false; });
+    canvas.addEventListener('lostpointercapture', () => { state.dragging = false; });
+    canvas.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 0.06 : 0.02;
+      const moves = {
+        ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
+      };
+      const move = moves[event.key];
+      if (!move) return;
+      event.preventDefault();
+      state.cx = Math.min(0.96, Math.max(0.04, state.cx + move[0]));
+      state.cy = Math.min(0.94, Math.max(0.06, state.cy + move[1]));
+      draw();
+    });
+    canvas.style.cursor = 'grab';
+
+    return { canvas, draw, redraw: draw, animateIn: () => {}, reset: () => { state.cx = 0.68; state.cy = 0.42; } };
+  })();
+
+  /* ============================ catalogue ============================ */
+  const randU = (seed) => {
+    let s = seed >>> 0;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  };
+
+  const catalogue = [
+    ['Horizon field', 'layered profile', (ctx, w, h) => {
+      for (let layer = 6; layer >= 0; layer -= 1) {
+        const base = h * (0.42 + layer * 0.085);
+        const pts = [];
+        for (let x = 0; x <= w; x += 18) pts.push([x, base + Math.sin(x * 0.006 + layer * 1.7) * 13 + Math.sin(x * 0.017 + layer) * 5]);
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+        ctx.fillStyle = layer === 2 ? accent(0.06) : `rgba(12,16,18,${0.5 + layer * 0.05})`;
+        ctx.fill();
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.strokeStyle = layer === 3 ? accent(0.9) : bone(0.16 + layer * 0.03);
+        ctx.lineWidth = layer === 3 ? 1.5 : 1;
+        ctx.stroke();
+      }
+      dot(ctx, w * 0.63, h * 0.44, 2.2, accent(1));
+    }],
+    ['Standing points', 'scatter of figures', (ctx, w, h) => {
+      const r = randU(5);
+      for (let i = 0; i < 90; i += 1) {
+        const x = 40 + r() * (w - 80);
+        const y = h * 0.6 + r() * h * 0.28;
+        dot(ctx, x, y - 8, 1.6, bone(0.16 + r() * 0.12));
+        hair(ctx, x, y - 7, x, y, bone(0.2));
+      }
+      dot(ctx, w * 0.6, h * 0.64, 2.4, accent(1));
+    }],
+    ['Corridor', 'one-point recession', (ctx, w, h) => {
+      const vx = w * 0.5;
+      const vy = h * 0.44;
+      for (let i = -7; i <= 7; i += 1) hair(ctx, vx + i * 0.16 * w, h + 10, vx, vy, bone(0.1));
+      for (let d = 1; d <= 9; d += 1) {
+        const t = Math.pow(d / 9, 1.7);
+        const y = vy + (h - vy) * t;
+        const half = 0.5 * w * (1 - t) * 0.96;
+        hair(ctx, vx - half, y, vx + half, y, d === 5 ? accent(0.8) : bone(0.12 + 0.3 * (1 - t)), d === 5 ? 1.4 : 1);
+      }
+      dot(ctx, vx, vy, 2, accent(0.9));
+    }],
+    ['Aperture', 'radial gauge', (ctx, w, h) => {
+      const cx = w / 2;
+      const cy = h / 2 + 2;
+      const R = Math.min(w, h) * 0.31;
+      for (let i = 0; i < 44; i += 1) {
+        const a = (i / 44) * Math.PI * 2;
+        hair(ctx, cx + Math.cos(a) * R * 0.76, cy + Math.sin(a) * R * 0.76, cx + Math.cos(a) * R * (i % 5 ? 0.94 : 1), cy + Math.sin(a) * R * (i % 5 ? 0.94 : 1), bone(i < 28 ? 0.24 : 0.1));
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.68, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.64);
+      ctx.strokeStyle = accent(0.9); ctx.lineWidth = 2.2; ctx.stroke();
+      label(ctx, '0.64', cx, cy + 4, { size: 18, align: 'center', color: bone(0.8) });
+    }],
+    ['Skyline', 'ranked magnitude', (ctx, w, h) => {
+      const n = 34; const r = randU(21); const base = h * 0.8;
+      for (let i = 0; i < n; i += 1) {
+        const bh = (0.08 + r() * 0.46) * h;
+        const x = 30 + i * ((w - 60) / n);
+        const bw = ((w - 60) / n) * 0.6;
+        ctx.fillStyle = i === 21 ? accent(0.85) : bone(0.1 + r() * 0.06);
+        ctx.fillRect(x, base - bh, bw, bh);
+      }
+      hair(ctx, 26, base, w - 26, base, bone(0.3));
+    }],
+    ['Beam cone', 'range fan', (ctx, w, h) => {
+      const sx = w * 0.26; const sy = h * 0.6; const ex = w * 0.9; const half = h * 0.19;
+      ctx.save();
+      const g = ctx.createLinearGradient(sx, sy, ex, sy);
+      g.addColorStop(0, accent(0.12)); g.addColorStop(1, accent(0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, sy - half); ctx.lineTo(ex, sy + half); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      hair(ctx, sx, sy, ex, sy - half, bone(0.24));
+      hair(ctx, sx, sy, ex, sy + half, bone(0.24));
+      hair(ctx, sx, sy, ex, sy, accent(0.85), 1.5);
+      dot(ctx, sx, sy, 3, bone(0.8));
+    }],
+    ['Spectral rows', 'intensity matrix', (ctx, w, h) => {
+      const cols = 44;
+      const rows = 18;
+      const cw = (w - 64) / cols;
+      const ch = (h - 52) / rows;
+      for (let j = 0; j < rows; j += 1) {
+        for (let i = 0; i < cols; i += 1) {
+          const v = Math.abs(Math.sin(i * 0.26 + j * 0.42)) * Math.exp(-Math.pow((j - 9) / 5, 2)) * Math.exp(-Math.pow((i - 24) / 12, 2));
+          if (v < 0.08) continue;
+          const x = 32 + i * cw;
+          const y = 26 + j * ch;
+          ctx.fillStyle = v > 0.55 ? accent(0.5 + v * 0.4) : bone(0.06 + v * 0.3);
+          ctx.fillRect(x, y, cw - 1, ch - 1);
+        }
+      }
+      label(ctx, 'row 09', 32, h - 12, { size: 8 });
+      label(ctx, 'col 24', w - 32, h - 12, { size: 8, align: 'right' });
+    }],
+    ['Contour', 'iso-levels', (ctx, w, h) => {
+      const nx = 46; const ny = 26;
+      const f = (i, j) => {
+        const x = i / nx; const y = j / ny;
+        return Math.sin(x * 5.2 + 1.2) * Math.cos(y * 4.1) + 0.45 * Math.sin(x * 11 + y * 7) + Math.exp(-Math.pow((x - 0.62) * 3.4, 2) - Math.pow((y - 0.42) * 3.1, 2)) * 1.6;
+      };
+      for (let k = -8; k <= 12; k += 1) {
+        const level = k * 0.28;
+        for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
+          const a = f(i, j) - level; const b = f(i + 1, j) - level;
+          if ((a < 0) !== (b < 0)) {
+            const x = 36 + ((i + Math.abs(a) / (Math.abs(a) + Math.abs(b))) / nx) * (w - 72);
+            const y = 26 + (j / ny) * (h - 58);
+            dot(ctx, x, y, 0.9, Math.abs(level) < 0.01 ? bone(0.34) : bone(0.16));
+          }
+        }
+      }
+    }],
+    ['Node link', 'adjacency', (ctx, w, h) => {
+      const r = randU(44);
+      const nodes = Array.from({ length: 26 }, () => ({ x: w * 0.1 + r() * w * 0.8, y: h * 0.14 + r() * h * 0.7 }));
+      nodes.forEach((n, i) => nodes.forEach((m, j) => {
+        if (j <= i) return;
+        const d = Math.hypot(n.x - m.x, n.y - m.y);
+        if (d < w * 0.16) hair(ctx, n.x, n.y, m.x, m.y, bone(0.2 - d / (w * 2.2)));
+      }));
+      nodes.forEach((n, i) => dot(ctx, n.x, n.y, i === 7 ? 3.6 : 2, i === 7 ? accent(1) : bone(0.5)));
+    }],
+    ['State graph', 'two-state rule', (ctx, w, h) => {
+      const ax = w * 0.34; const ay = h * 0.55;
+      const bx = w * 0.66; const by = h * 0.55;
+      const r = 26;
+      ctx.save();
+      ctx.strokeStyle = bone(0.4); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(ax, ay, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      const arrow = (x1, y1, x2, y2, color) => {
+        hair(ctx, x1, y1, x2, y2, color, 1.2);
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        dot(ctx, x2, y2, 2, color);
+        hair(ctx, x2, y2, x2 - Math.cos(a - 0.5) * 7, y2 - Math.sin(a - 0.5) * 7, color, 1.2);
+        hair(ctx, x2, y2, x2 - Math.cos(a + 0.5) * 7, y2 - Math.sin(a + 0.5) * 7, color, 1.2);
+      };
+      arrow(ax + r * 0.75, ay - r * 0.66, bx - r * 0.75, by - r * 0.66, bone(0.34));
+      arrow(bx - r * 0.75, by + r * 0.66, ax + r * 0.75, ay + r * 0.66, accent(0.95));
+      label(ctx, 'A', ax, ay + 4, { size: 15, align: 'center', color: bone(0.85), track: 0 });
+      label(ctx, 'B', bx, by + 4, { size: 15, align: 'center', color: bone(0.85), track: 0 });
+      label(ctx, 'α̂ ≥ 0.5', (ax + bx) / 2, ay - r - 12, { size: 8, align: 'center' });
+      label(ctx, 'α̂ < 0.5', (ax + bx) / 2, ay + r + 20, { size: 8, align: 'center', color: accent(0.85) });
+    }],
+    ['Walk line', 'events on a track', (ctx, w, h) => {
+      const y = h * 0.62;
+      hair(ctx, 28, y, w - 28, y, bone(0.28));
+      [0.18, 0.34, 0.52, 0.72, 0.88].forEach((t, i) => {
+        const x = 28 + t * (w - 56);
+        hair(ctx, x, y - 24, x, y - 6, i === 2 ? accent(0.9) : bone(0.22));
+        dot(ctx, x, y - 26, i === 2 ? 2.4 : 1.8, i === 2 ? accent(1) : bone(0.5));
+      });
+    }],
+    ['Strata', 'stacked column', (ctx, w, h) => {
+      const x = w / 2 - 34; const top = h * 0.14; const bot = h * 0.86;
+      const r = randU(66);
+      let y = top;
+      for (let i = 0; i < 14; i += 1) {
+        const bh = ((bot - top) / 14) * (0.7 + r() * 0.7);
+        ctx.fillStyle = i === 8 ? accent(0.16) : bone(0.07);
+        ctx.fillRect(x, y, 68, bh - 1);
+        if (i === 8) hair(ctx, x, y, x + 68, y, accent(0.9), 1.4);
+        y += bh;
+      }
+    }],
+    ['Small multiples', 'six channels', (ctx, w, h) => {
+      const cols = 3;
+      const rows = 2;
+      const gw = (w - 64) / cols;
+      const gh = (h - 56) / rows;
+      const r = randU(77);
+      for (let j = 0; j < rows; j += 1) {
+        for (let i = 0; i < cols; i += 1) {
+          const x0 = 32 + i * gw;
+          const y0 = 24 + j * gh;
+          const idx = j * cols + i;
+          hair(ctx, x0, y0 + gh - 12, x0 + gw - 14, y0 + gh - 12, bone(0.18));
+          ctx.beginPath();
+          for (let k = 0; k < 28; k += 1) {
+            const px = x0 + (k / 27) * (gw - 14);
+            const py = y0 + gh - 16 - (0.15 + r() * 0.72) * (gh - 26);
+            k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = idx === 4 ? accent(0.95) : bone(0.42);
+          ctx.lineWidth = idx === 4 ? 1.4 : 1;
+          ctx.stroke();
+          label(ctx, `ch-0${idx + 1}`, x0, y0 + 10, { size: 8 });
+        }
+      }
+    }],
+    ['Dot matrix', 'screen cells', (ctx, w, h) => {
+      const cols = 40; const rows = 22;
+      const cw = (w - 72) / cols; const ch = (h - 60) / rows;
+      for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) {
+        const v = Math.sin(i * 0.28 + j * 0.42) + Math.cos(i * 0.11 - j * 0.3);
+        if (v > 1.25) dot(ctx, 36 + i * cw + cw / 2, 30 + j * ch + ch / 2, v > 1.7 ? 1.8 : 1.2, v > 1.7 ? accent(0.9) : bone(0.35));
+      }
+    }],
+    ['Interference', 'two waves and their sum', (ctx, w, h) => {
+      const mid = h / 2;
+      const drawW = (fn, color, width) => {
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 8) {
+          const px = 22 + x * ((w - 44) / w);
+          const py = mid - fn(x / w) * h * 0.09;
+          x === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+      };
+      drawW((t) => Math.sin(t * 22 + 0.4), bone(0.2), 1);
+      drawW((t) => Math.sin(t * 31.4 + 1.1), bone(0.2), 1);
+      drawW((t) => Math.sin(t * 22 + 0.4) + Math.sin(t * 31.4 + 1.1) * 0.8, accent(0.88), 1.5);
+    }],
+    ['Readout', 'console plate', (ctx, w, h) => {
+      const x = w * 0.14; const y = h * 0.2; const bw = w * 0.72; const bh = h * 0.56;
+      ctx.fillStyle = 'rgba(10,14,15,0.7)';
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = bone(0.3); ctx.strokeRect(x + 0.5, y + 0.5, bw, bh);
+      label(ctx, 'channel · drift', x + 14, y + 20, { size: 8 });
+      ctx.save();
+      ctx.font = `30px ${MONO}`;
+      ctx.fillStyle = accent(0.95);
+      ctx.fillText('1.42', x + 14, y + 58);
+      ctx.restore();
+      label(ctx, 'm/s', x + 96, y + 58, { size: 9, color: bone(0.5) });
+      const r = randU(3);
+      ctx.beginPath();
+      for (let i = 0; i < 40; i += 1) {
+        const px = x + 14 + (i / 39) * (bw - 28);
+        const py = y + bh - 16 - (0.3 + r() * 0.6) * (bh * 0.4);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = bone(0.4); ctx.lineWidth = 1; ctx.stroke();
+    }],
+    ['Isometric', 'depth bars', (ctx, w, h) => {
+      const r = randU(99);
+      for (let j = 5; j >= 0; j -= 1) {
+        for (let i = 0; i < 9; i += 1) {
+          const s = 0.5 + (j / 6) * 0.9;
+          const gx = w / 2 + (i - 4) * 26 * s;
+          const gy = h * 0.22 + j * 26 * s;
+          const bh = (0.2 + r() * 0.8) * 34 * s;
+          const hot = i === 6 && j === 3;
+          ctx.fillStyle = hot ? accent(0.8) : bone(0.16);
+          ctx.fillRect(gx - 6 * s, gy - bh, 12 * s, bh);
+          hair(ctx, gx - 6 * s, gy - bh, gx + 6 * s, gy - bh, hot ? accent(1) : bone(0.3));
+        }
+      }
+    }],
+    ['Vector field', 'flow directions', (ctx, w, h) => {
+      for (let y = 26; y < h - 20; y += 24) {
+        for (let x = 26; x < w - 20; x += 26) {
+          const a = Math.sin(x * 0.008 + y * 0.012) * 1.1 + Math.cos(y * 0.009) * 0.6;
+          const len = 10;
+          hair(ctx, x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, bone(0.26));
+          dot(ctx, x + Math.cos(a) * len, y + Math.sin(a) * len, 1.1, bone(0.34));
+        }
+      }
+      dot(ctx, w * 0.72, h * 0.52, 2.4, accent(0.95));
+      label(ctx, 'vector 4.2', w - 28, h - 14, { size: 8, align: 'right', color: accent(0.85) });
+    }],
+    ['Route map', 'tracks, one chosen', (ctx, w, h) => {
+      const cx = w / 2; const cy = h / 2;
+      for (let ring = 1; ring <= 4; ring += 1) {
+        ctx.beginPath(); ctx.arc(cx, cy, ring * h * 0.09, 0, Math.PI * 2);
+        ctx.strokeStyle = bone(0.09); ctx.stroke();
+      }
+      const r = randU(7);
+      for (let t = 0; t < 12; t += 1) {
+        let px = cx; let py = cy;
+        ctx.beginPath(); ctx.moveTo(px, py);
+        for (let i = 0; i < 24; i += 1) {
+          px += (r() - 0.4) * 22; py += (r() - 0.5) * 18;
+          ctx.lineTo(Math.max(18, Math.min(w - 18, px)), Math.max(20, Math.min(h - 16, py)));
+        }
+        ctx.strokeStyle = bone(0.12); ctx.lineWidth = 0.9; ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(w * 0.24, h * 0.74);
+      ctx.bezierCurveTo(w * 0.34, h * 0.4, w * 0.62, h * 0.7, w * 0.78, h * 0.3);
+      ctx.strokeStyle = accent(0.9); ctx.lineWidth = 1.5; ctx.stroke();
+      dot(ctx, w * 0.78, h * 0.3, 2.8, accent(1));
+    }],
+    ['Outlier', 'distribution, one case', (ctx, w, h) => {
+      const base = h * 0.78;
+      const r = randU(31);
+      const bins = 34;
+      const hist = new Array(bins).fill(0);
+      for (let i = 0; i < 220; i += 1) {
+        let v = 0;
+        for (let k = 0; k < 4; k += 1) v += r();
+        const idx = Math.min(bins - 1, Math.max(0, Math.floor(((v / 4 - 0.5) * 2 + 1) / 2 * bins)));
+        hist[idx] += 1;
+      }
+      const max = Math.max(...hist);
+      hist.forEach((c, i) => {
+        const bh = (c / max) * h * 0.42;
+        ctx.fillStyle = i === 28 ? accent(0.8) : bone(0.18);
+        ctx.fillRect(36 + (i / bins) * (w - 72), base - bh, (w - 72) / bins - 1.5, bh);
+      });
+      hair(ctx, 36, base, w - 36, base, bone(0.3));
+      dot(ctx, 36 + (28.5 / bins) * (w - 72), base - h * 0.46, 1.8, accent(0.9));
+    }],
+  ];
+
+  const blockAlpha = (a) => accent(a).replace(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/, 'rgba($1,$2,$3,' + a + ')');
+
+  const cat = document.getElementById('cat');
+  const cataloguePlates = catalogue.map(([name, note, draw], index) => {
+    const fig = document.createElement('figure');
+    fig.className = 'plate';
+    const head = document.createElement('div');
+    head.className = 'plate-head';
+    head.innerHTML = `<span><b>${String(index + 1).padStart(2, '0')}</b></span><span>${note}</span>`;
+    const canvas = document.createElement('canvas');
+    canvas.dataset.ratio = '1.8';
+    canvas.width = 720; canvas.height = 400;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `${name}: ${note}`);
+    const cap = document.createElement('figcaption');
+    cap.innerHTML = `<span class="num">${String(index + 1).padStart(2, '0')}</span><span class="nm">${name}</span>`;
+    fig.append(head, canvas, cap);
+    cat.append(fig);
+    const paint = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      draw(ctx, w, h);
+    };
+    return { canvas, draw: paint, redraw: paint, animateIn: () => {}, reset: () => {} };
+  });
+
+  const plates = [trace, radar, field, ...cataloguePlates];
+  plates.forEach((p) => p.draw());
+
+  /* ============================ configurator ============================ */
+  document.querySelectorAll('.seg[data-key]').forEach((seg) => {
+    seg.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-v]');
+      if (!btn) return;
+      const key = seg.dataset.key;
+      const value = btn.dataset.v;
+      const next = { [key]: value };
+      if (key === 'direction') next.accent = ACCENTS[value];
+      apply(next);
+    });
+  });
+  document.querySelectorAll('.seg[role="radiogroup"]').forEach((seg) => {
+    seg.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const buttons = [...seg.querySelectorAll('button[data-v]')];
+      const current = buttons.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+      const next = (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].focus();
+      buttons[next].click();
+    });
+  });
+  document.querySelectorAll('.swatches[data-key]').forEach((seg) => {
+    seg.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-v]');
+      if (btn) apply({ accent: btn.dataset.v });
+    });
+  });
+  const bindToggle = (id, key) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('change', () => apply({ [key]: el.checked }));
+  };
+  bindToggle('gridOn', 'grid');
+  bindToggle('grainOn', 'grain');
+  bindToggle('drawOn', 'draw');
+
+  document.getElementById('reset')?.addEventListener('click', () => apply({ ...DEFAULTS }));
+  document.getElementById('copyJson')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(JSON.stringify(config, null, 2)).catch(() => {});
+    const b = document.getElementById('copyJson');
+    if (b) { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); }
+  });
+  document.getElementById('copyLink')?.addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '?c=' + btoa(JSON.stringify(config));
+    await navigator.clipboard.writeText(url).catch(() => {});
+    const b = document.getElementById('copyLink');
+    if (b) { const t = b.textContent; b.textContent = 'Link copied'; setTimeout(() => { b.textContent = t; }, 1200); }
+  });
+
+  const KEY = 'elective2.lab.saved';
+  const savedList = document.getElementById('savedList');
+  const renderSaved = () => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
+    if (!savedList) return;
+    savedList.innerHTML = '';
+    Object.keys(saved).forEach((name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.addEventListener('click', () => apply(saved[name]));
+      savedList.append(b);
+    });
+    if (Object.keys(saved).length === 0) {
+      const span = document.createElement('span');
+      span.textContent = 'none';
+      savedList.append(span);
+    }
+  };
+  document.getElementById('save')?.addEventListener('click', () => {
+    const name = (prompt('Save configuration as') || '').trim();
+    if (!name) return;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
+    saved[name] = config;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    renderSaved();
+  });
+  renderSaved();
+
+  document.getElementById('cfgToggle')?.addEventListener('click', (event) => {
+    const cfg = document.getElementById('cfg');
+    cfg?.classList.toggle('collapsed');
+    const collapsed = cfg?.classList.contains('collapsed');
+    event.currentTarget.textContent = collapsed ? '+' : '–';
+    event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+  });
+
+  /* ---------- boot ---------- */
+  apply(config, false);
+  /* The figure is complete on first paint (no blank plate waiting for a
+     scroll); the draw-in plays only when the reader comes back to it. */
+  let seen = true;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      if (!seen) { seen = true; trace.animateIn(); }
+    });
+  }, { threshold: 0.35 });
+  const leave = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (!e.isIntersecting) seen = false; });
+  }, { threshold: 0 });
+  leave.observe(trace.canvas);
+  io.observe(trace.canvas);
+
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => plates.forEach((p) => p.draw()));
+  });
+})();
+</script>
+</body>
+</html>

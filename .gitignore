@@ -1,0 +1,10 @@
+node_modules
+dist
+.site-check
+.DS_Store
+.wrangler/
+*.log
+paper/
+plans/
+/design/
+docs/

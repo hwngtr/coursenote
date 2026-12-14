@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pick a direction — Elective 2 figures</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  h1, h2, p, ul, figure { margin: 0; }
+  body {
+    margin: 0; background: #070809; color: #d2d4d0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; padding: 0 0 80px;
+  }
+  .mono { font-family: Consolas, 'Andale Mono', ui-monospace, monospace; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+  header { padding: 46px 0 10px; }
+  .kicker { font-family: Consolas, ui-monospace, monospace; font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: rgba(210,212,208,.5); }
+  h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 500; letter-spacing: -.015em; margin: 12px 0 10px; }
+  .lede { color: rgba(210,212,208,.65); font-size: 14.5px; line-height: 1.6; max-width: 62ch; }
+  .lede b { color: #d2d4d0; font-weight: 500; }
+
+  .card {
+    margin: 26px 0 0; border: 1px solid rgba(210,212,208,.16); border-radius: 4px;
+    background: #0a0c0d; overflow: hidden; position: relative;
+  }
+  .card[data-picked='true'] { border-color: rgba(210,212,208,.5); }
+  .card-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px 10px; }
+  .letter {
+    width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+    border: 1px solid rgba(210,212,208,.3); border-radius: 3px;
+    font-family: Consolas, ui-monospace, monospace; font-size: 15px; color: #d2d4d0;
+  }
+  .card[data-picked='true'] .letter { background: #d2d4d0; color: #0a0c0d; border-color: #d2d4d0; }
+  .card-name { font-size: 16px; font-weight: 600; letter-spacing: -.005em; }
+  .card-tag { margin-left: auto; font-family: Consolas, ui-monospace, monospace; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: rgba(210,212,208,.45); }
+  canvas { display: block; width: 100%; height: auto; border-top: 1px solid rgba(210,212,208,.1); }
+  .card-body { padding: 12px 16px 16px; display: grid; gap: 10px; }
+  @media (min-width: 720px) { .card-body { grid-template-columns: 1.15fr 1fr auto; align-items: start; gap: 22px; } }
+  .traits { display: flex; flex-wrap: wrap; gap: 6px; }
+  .traits span {
+    font-family: Consolas, ui-monospace, monospace; font-size: 9.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: rgba(210,212,208,.62);
+    border: 1px solid rgba(210,212,208,.14); border-radius: 2px; padding: 3px 6px;
+  }
+  .note { color: rgba(210,212,208,.55); font-size: 12.5px; line-height: 1.6; }
+  .pick {
+    justify-self: start; height: 38px; padding: 0 16px; border-radius: 3px;
+    border: 1px solid rgba(210,212,208,.34); background: transparent; color: #d2d4d0;
+    font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+  .pick:hover { background: rgba(210,212,208,.09); border-color: rgba(210,212,208,.6); }
+  .pick:focus-visible { outline: 2px solid #d2d4d0; outline-offset: 2px; }
+  .card[data-picked='true'] .pick { background: #d2d4d0; color: #0a0c0d; border-color: #d2d4d0; }
+
+  .foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid rgba(210,212,208,.14); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  .foot p { color: rgba(210,212,208,.55); font-size: 12.5px; line-height: 1.6; }
+  .foot a { color: #d2d4d0; text-decoration-color: rgba(210,212,208,.35); text-underline-offset: 3px; }
+  .chosen {
+    font-family: Consolas, ui-monospace, monospace; font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; color: rgba(210,212,208,.45);
+  }
+  .chosen b { color: #d2d4d0; font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Elective 2 · figure system · pick one</p>
+    <h1>Three directions. Pick a letter.</h1>
+    <p class="lede">Same content, same one-accent rule, three different instruments. Each preview is drawn live in that direction — <b>the difference is the language, not the chart</b>. Click a card to mark it, then tell me the letter.</p>
+  </header>
+
+  <section id="cards"></section>
+
+  <footer class="foot">
+    <p>Full lab (interactive plates + configurator): <a href="/design/lab/">/design/lab/</a></p>
+    <p class="chosen" id="chosen">nothing picked yet</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const MONO = "Consolas, 'Andale Mono', ui-monospace, monospace";
+
+  const DIRECTIONS = [
+    {
+      letter: 'A',
+      name: 'Instrument — amber on graphite',
+      tag: 'current',
+      traits: ['graphite ground', 'signal amber', 'mono 9px labels', 'values settle'],
+      note: 'A control-console panel. One amber channel, hairline plates, numbers that hold steady. Warm and familiar; the quietest of the three.',
+      palette: { bg: '#0a0c0e', panel: '#0d1113', line: 'rgba(198,206,208,0.16)', ink: '#d2d4d0', muted: 'rgba(210,212,208,0.5)', accent: '#f0853c', grid: true, scan: false, serif: false },
+    },
+    {
+      letter: 'B',
+      name: 'Blueprint — ice on navy',
+      tag: 'technical',
+      traits: ['dimension lines', 'section marks', 'dashed secondary', 'no fills'],
+      note: 'A technical drawing. Structure carries the meaning: section marks, circled callouts, measured spans. Strongest for geometry — kinematics, grids, maps.',
+      palette: { bg: '#060a0f', panel: '#081019', line: 'rgba(150,194,214,0.22)', ink: '#cfe3ec', muted: 'rgba(207,227,236,0.55)', accent: '#7fd4ff', grid: true, scan: false, serif: false },
+    },
+    {
+      letter: 'C',
+      name: 'Terminal — phosphor on black',
+      tag: 'readout',
+      traits: ['scanlines', 'boxed numerals', 'channel states', 'live sparkline'],
+      note: 'A screen readout. The number is the hero, the trace is a sparkline, channels have on/off states. Best when values are read aloud — thresholds, lab readouts.',
+      palette: { bg: '#050806', panel: '#071009', line: 'rgba(160,210,172,0.18)', ink: '#cfe6cf', muted: 'rgba(207,230,207,0.55)', accent: '#9ae86f', grid: false, scan: true, serif: false },
+    },
+  ];
+
+  const cards = document.getElementById('cards');
+  const chosen = document.getElementById('chosen');
+
+  const draw = (canvas, p) => {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth || 900;
+    const h = Math.round(w * 0.42);
+    canvas.style.height = h + 'px';
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    ctx.fillStyle = p.panel;
+    ctx.fillRect(0, 0, w, h);
+
+    if (p.grid) {
+      ctx.strokeStyle = p.line.replace(/[\d.]+\)$/, '0.07)');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const step = p === null ? 24 : 26;
+      for (let x = 0; x < w; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
+      for (let y = 0; y < h; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
+      ctx.stroke();
+    }
+
+    const pad = {
+      l: Math.round(w * 0.09), r: Math.round(w * 0.05),
+      t: Math.round(h * (p.scan ? 0.34 : 0.16)), b: Math.round(h * 0.2),
+    };
+    const plotW = w - pad.l - pad.r;
+    const plotH = h - pad.t - pad.b;
+
+    const labelText = (text, x, y, size, color, align = 'left', track = 0.14) => {
+      const chars = [...text.toUpperCase()];
+      ctx.save();
+      ctx.font = `${size}px ${MONO}`;
+      ctx.fillStyle = color;
+      const widths = chars.map((c) => ctx.measureText(c).width);
+      const total = widths.reduce((a, b) => a + b, 0) + track * size * (chars.length - 1);
+      let cx = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
+      chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i] + track * size; });
+      ctx.restore();
+    };
+
+    const series = (fn, color, width, dash = []) => {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i += 1) {
+        const t = i / 60;
+        const x = pad.l + t * plotW;
+        const y = pad.t + (1 - fn(t)) * plotH;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.restore();
+    };
+
+    const waveA = (t) => 0.45 + Math.sin(t * 9.5 + 0.6) * 0.16 + Math.sin(t * 23) * 0.07;
+    const waveB = (t) => 0.34 + Math.sin(t * 7 + 2.1) * 0.06;
+
+    ctx.strokeStyle = p.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t + plotH); ctx.lineTo(pad.l + plotW, pad.t + plotH);
+    ctx.stroke();
+    for (let i = 0; i <= 6; i += 1) {
+      const x = pad.l + (i / 6) * plotW;
+      ctx.beginPath(); ctx.moveTo(x, pad.t + plotH); ctx.lineTo(x, pad.t + plotH + 4); ctx.stroke();
+      labelText(String(i), x, pad.t + plotH + 15, 8, p.muted, i === 0 ? 'left' : i === 6 ? 'right' : 'center');
+    }
+    labelText('m', pad.l - 14, pad.t + 4, 8, p.muted, 'right');
+    if (!p.scan) labelText('drift', pad.l, 16, 9, p.muted);
+
+    if (p.scan) {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = p.accent.replace(/[\d.]+\)$/, '0.035)');
+      for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+      ctx.restore();
+      series(waveB, p.muted, 1);
+      series(waveA, p.accent, 1.6);
+      ctx.save();
+      ctx.font = `30px ${MONO}`;
+      ctx.fillStyle = p.accent;
+      ctx.fillText('1.42', pad.l, pad.t - 18);
+      ctx.restore();
+      labelText('m/s', pad.l + 82, pad.t - 18, 9, p.muted);
+      labelText('ch-02 ▸ drift', pad.l, 16, 9, p.muted);
+      labelText('live', w - pad.r, 16, 9, p.accent, 'right');
+    } else if (p.accent === '#7fd4ff') {
+      series(waveB, p.muted, 1, [4, 3]);
+      series(waveA, p.accent, 1.1);
+      const px = pad.l + 0.62 * plotW;
+      const py = pad.t + (1 - waveA(0.62)) * plotH;
+      ctx.strokeStyle = p.accent; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px + 8, py - 8); ctx.lineTo(px + 52, py - 34); ctx.stroke();
+      labelText('peak 4.10', px + 56, py - 36, 8, p.ink);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+      labelText('section a–a', pad.l, 16, 9, p.muted);
+      ctx.beginPath(); ctx.moveTo(pad.l, pad.t + plotH + 26); ctx.lineTo(px, pad.t + plotH + 26); ctx.stroke();
+      labelText('2.40 m', pad.l + (px - pad.l) / 2, pad.t + plotH + 38, 8, p.ink, 'center');
+    } else {
+      series(waveB, p.muted, 1.1);
+      series(waveA, p.accent, 1.6);
+      const px = pad.l + 0.62 * plotW;
+      ctx.strokeStyle = p.muted; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+      const py = pad.t + (1 - waveA(0.62)) * plotH;
+      ctx.fillStyle = p.accent;
+      ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+      labelText('4.10 m', px, pad.t - 6, 8, p.muted, 'center');
+    }
+  };
+
+  DIRECTIONS.forEach((d, i) => {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.dataset.index = String(i);
+    card.innerHTML = `
+      <div class="card-head">
+        <span class="letter">${d.letter}</span>
+        <span class="card-name">${d.name}</span>
+        <span class="card-tag">${d.tag}</span>
+      </div>
+      <canvas data-canvas aria-label="${d.name} preview" role="img"></canvas>
+      <div class="card-body">
+        <div class="traits">${d.traits.map((t) => `<span>${t}</span>`).join('')}</div>
+        <p class="note">${d.note}</p>
+        <button class="pick" type="button" data-pick="${d.letter}">Pick ${d.letter}</button>
+      </div>`;
+    cards.append(card);
+    const canvas = card.querySelector('canvas');
+    draw(canvas, d.palette);
+  });
+
+  const mark = (letter) => {
+    document.querySelectorAll('.card').forEach((card) => {
+      card.dataset.picked = String(card.querySelector('.letter').textContent === letter);
+    });
+    chosen.innerHTML = `picked <b>${letter}</b> · tell the agent "${letter}"`;
+    try { localStorage.setItem('elective2.direction', letter); } catch { /* ignore */ }
+    navigator.clipboard?.writeText(letter).catch(() => {});
+  };
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-pick]');
+    if (btn) { mark(btn.dataset.pick); return; }
+    const card = event.target.closest('.card');
+    if (card) mark(card.querySelector('.letter').textContent);
+  });
+
+  const saved = (() => { try { return localStorage.getItem('elective2.direction'); } catch { return null; } })();
+  if (saved) mark(saved);
+
+  let frame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      document.querySelectorAll('.card').forEach((card, i) => draw(card.querySelector('canvas'), DIRECTIONS[i].palette));
+    });
+  });
+})();
+</script>
+</body>
+</html>

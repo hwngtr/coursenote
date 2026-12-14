@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blueprint — course figures, measured</title>
+<style>
+  :root {
+    --bg: #060a0f;
+    --panel: #08111a;
+    --line: rgba(150, 194, 214, 0.22);
+    --line-soft: rgba(150, 194, 214, 0.10);
+    --ink: #cfe3ec;
+    --muted: rgba(207, 227, 236, 0.58);
+    --faint: rgba(207, 227, 236, 0.38);
+    --accent: #7fd4ff;
+    --accent2: #5f93ad;
+    --grid: rgba(150, 194, 214, 0.09);
+    --mono: Consolas, 'Andale Mono', 'Ubuntu Mono', ui-monospace, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  h1, h2, p, figure { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased;
+    padding: 0 0 84px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  header { padding: 46px 0 20px; }
+  .kicker { font-family: var(--mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 500; letter-spacing: -.015em; margin: 12px 0 10px; }
+  .lede { max-width: 64ch; font-size: 14.5px; line-height: 1.65; color: var(--muted); }
+  .lede b { color: var(--ink); font-weight: 500; }
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center;
+    margin-top: 24px; padding: 11px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 9px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .bar b { color: var(--ink); font-weight: 400; }
+
+  .plate { margin: 26px 0 0; border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; }
+  .plate-head {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+    padding: 10px 13px; border-bottom: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 9px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .plate-head b { color: var(--ink); font-weight: 400; }
+  .plate-head .sec { margin-left: auto; letter-spacing: .12em; }
+  canvas { display: block; width: 100%; height: auto; touch-action: none; }
+  .plate-foot {
+    margin-top: auto;
+    display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline;
+    padding: 9px 13px 11px; border-top: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 9px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .plate-foot b { color: var(--ink); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .plate-foot .hint { margin-left: auto; color: var(--faint); }
+  .plate-foot .hint kbd {
+    font: inherit; border: 1px solid var(--line); padding: 1px 4px;
+    border-radius: 2px; color: var(--muted);
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  canvas:focus-visible { outline-offset: 0; }
+
+  .notes { margin: 34px 0 0; display: grid; gap: 18px; }
+  @media (min-width: 820px) { .notes { grid-template-columns: 1fr 1fr; } }
+  .note { border-top: 1px solid var(--line); padding-top: 12px; }
+  .note h2 { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin-bottom: 8px; }
+  .note p { font-size: 13px; line-height: 1.65; color: var(--muted); }
+  .note p + p { margin-top: 8px; }
+  .note b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="kicker">Elective 2 · figure system · direction B</p>
+    <h1>Blueprint</h1>
+    <p class="lede">The course’s own figures as <b>measured drawings</b>: ice line-work on navy, dimension lines with ticks, circled callouts, and no fills behind the data. Structure carries the meaning. Every plate is <b>interactive</b> — drag the measure, and the figure re-dimensions itself.</p>
+    <div class="bar">
+      <span>ground <b>navy</b></span>
+      <span>line <b>ice 1px</b></span>
+      <span>accent <b>measured only</b></span>
+      <span>fills <b>hatch only</b></span>
+      <span>drawn <b>700–900 ms</b></span>
+    </div>
+  </header>
+
+  <figure class="plate">
+    <div class="plate-head"><span><b>PLATE 01</b> · AMR · 01</span><span>aisle section — lateral offset</span><span class="sec">section a–a</span></div>
+    <canvas id="aisle" data-ratio="2.15" tabindex="0" role="slider" aria-label="Station along the six metre aisle" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2.4"></canvas>
+    <div class="plate-foot">
+      <span>station <b id="aisleX">2.40 m</b></span>
+      <span>open loop <b id="aisleA">+0.31</b></span>
+      <span>corrected <b id="aisleB">+0.08</b></span>
+      <span>wall <b>±0.50</b></span>
+      <span class="hint">drag · <kbd>←</kbd> <kbd>→</kbd></span>
+    </div>
+  </figure>
+
+  <figure class="plate">
+    <div class="plate-head"><span><b>PLATE 02</b> · AMR · 02</span><span>range fan — one reading constrains an arc</span><span class="sec">fig. 2</span></div>
+    <canvas id="fan" data-ratio="2.15" tabindex="0" role="application" aria-label="Drag the object to set range, drag the beam edge to set opening angle"></canvas>
+    <div class="plate-foot">
+      <span>range <b id="fanD">5.0 m</b></span>
+      <span>opening <b id="fanT">18°</b></span>
+      <span>arc <b id="fanA">1.57 m</b></span>
+      <span>flight <b id="fanF">29.2 ms</b></span>
+      <span class="hint">drag object or beam</span>
+    </div>
+  </figure>
+
+  <figure class="plate">
+    <div class="plate-head"><span><b>PLATE 03</b> · CR · 09</span><span>universal scalability — peak and penalty</span><span class="sec">fig. 3</span></div>
+    <canvas id="usl" data-ratio="2.15" tabindex="0" role="application" aria-label="Drag the contention and incoherency handles"></canvas>
+    <div class="plate-foot">
+      <span>contention α <b id="uslA">0.030</b></span>
+      <span>incoherency β <b id="uslB">0.0015</b></span>
+      <span>peak <b id="uslP">n = 25</b></span>
+      <span class="hint">drag the two handles</span>
+    </div>
+  </figure>
+
+  <figure class="plate">
+    <div class="plate-head"><span><b>PLATE 04</b> · CR · 10</span><span>majority rule — drift against the swarm fraction</span><span class="sec">fig. 4</span></div>
+    <canvas id="drift" data-ratio="2.15" tabindex="0" role="application" aria-label="Drag the threshold handle to move the equilibrium"></canvas>
+    <div class="plate-foot">
+      <span>threshold θ <b id="driftT">0.50</b></span>
+      <span>equilibrium α* <b id="driftE">0.50</b></span>
+      <span>drift at 0.60 <b id="driftD">+0.0048</b></span>
+      <span class="hint">drag the θ handle</span>
+    </div>
+  </figure>
+
+  <section class="notes">
+    <div class="note">
+      <h2>Why this direction survives contact with the course</h2>
+      <p>Every figure in these lectures is a <b>measurement</b>: an offset in metres, a range in metres, a capacity per robot, a fraction of a swarm. A drawing that dimensions what it shows matches the subject; a dashboard that decorates it does not.</p>
+      <p>Blueprint also fixes the accent problem. In the amber direction the signal colour had to compete with plate numbers, tags and controls. Here the accent is the <b>measured element</b> and nothing else, so one blue line always means “this is the quantity under study”.</p>
+    </div>
+    <div class="note">
+      <h2>Interaction is the point, not the decoration</h2>
+      <p>Each plate owns one gesture and one live dimension. Drag the station and the section re-reads; drag the object and the arc re-dimensions; drag α and β and the peak moves under its callout; drag θ and the equilibrium slides.</p>
+      <p>Motion is construction, not performance: lines draw once in 700–900 ms when the plate enters view, and the drag itself is 1:1 with no easing. Reduced motion keeps the interaction and drops the draw-in.</p>
+      <p><a href="/design/lab/">The earlier instrument lab</a> is kept for comparison.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const MONO = "Consolas, 'Andale Mono', ui-monospace, monospace";
+  const COL = {
+    bg: '#08111a',
+    grid: 'rgba(150,194,214,0.07)',
+    line: 'rgba(150,194,214,0.34)',
+    soft: 'rgba(150,194,214,0.18)',
+    faint: 'rgba(207,227,236,0.38)',
+    ink: '#cfe3ec',
+    accent: '#7fd4ff',
+    accent2: '#5f93ad',
+  };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const rand = (seed) => {
+    let s = seed >>> 0;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  };
+
+  const fit = (canvas) => {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = canvas.clientWidth || 900;
+    const cssH = cssW / Number(canvas.dataset.ratio || 2.15);
+    canvas.style.height = cssH + 'px';
+    const w = Math.round(cssW * ratio);
+    const h = Math.round(cssH * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return { ctx, w: cssW, h: cssH };
+  };
+
+  const ground = (ctx, w, h) => {
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = COL.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 26) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, h); }
+    for (let y = 0; y < h; y += 26) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); }
+    ctx.stroke();
+  };
+
+  const text = (ctx, str, x, y, o = {}) => {
+    const { size = 8, color = COL.faint, align = 'left', track = 0.12, upper = false } = o;
+    const chars = [...(upper ? str.toUpperCase() : str)];
+    ctx.save();
+    ctx.font = `${size}px ${MONO}`;
+    ctx.fillStyle = color;
+    const widths = chars.map((c) => ctx.measureText(c).width);
+    const total = widths.reduce((a, b) => a + b, 0) + track * size * Math.max(0, chars.length - 1);
+    let cx = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
+    chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i] + track * size; });
+    ctx.restore();
+  };
+
+  const line = (ctx, x1, y1, x2, y2, color = COL.line, width = 1, dash = []) => {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+  };
+
+  const dot = (ctx, x, y, r, color) => {
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  };
+
+  const hatch = (ctx, x, y, w, h, color = COL.soft) => {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = -h; i < w; i += 7) { ctx.moveTo(x + i, y); ctx.lineTo(x + i + h, y + h); }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  /* dimension line: ticks at both ends, value centred above */
+  const dim = (ctx, x1, y1, x2, y2, value, opts = {}) => {
+    const { color = COL.line, side = 1, size = 8, offset = 0 } = opts;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const ox = nx * offset * side;
+    const oy = ny * offset * side;
+    line(ctx, x1 + ox, y1 + oy, x2 + ox, y2 + oy, color, 1);
+    line(ctx, x1 + ox - nx * 4, y1 + oy - ny * 4, x1 + ox + nx * 4, y1 + oy + ny * 4, color, 1);
+    line(ctx, x2 + ox - nx * 4, y2 + oy - ny * 4, x2 + ox + nx * 4, y2 + oy + ny * 4, color, 1);
+    text(ctx, value, (x1 + x2) / 2 + ox - ny * 2, (y1 + y2) / 2 + oy + nx * 2 + 3, {
+      size, align: 'center', color: COL.ink,
+    });
+  };
+
+  const callout = (ctx, x, y, tx, ty, label, color = COL.accent) => {
+    line(ctx, x, y, tx, ty, color, 1);
+    dot(ctx, x, y, 1.6, color);
+    text(ctx, label, tx + (tx >= x ? 5 : -5), ty - 4, { size: 8, align: tx >= x ? 'left' : 'right', color });
+  };
+
+  const progress = { aisle: 0, fan: 0, usl: 0, drift: 0 };
+
+  /* ===================== PLATE 01 · aisle section ===================== */
+  const aisle = (() => {
+    const canvas = document.getElementById('aisle');
+    const state = { x: 0.4, a: true, b: true, t: 0 };
+    const N = 6;
+    const DIST = [0.22, -0.34, 0.42, -0.18, 0.30, -0.38];
+    const open = (() => {
+      const out = [0.05];
+      for (let i = 1; i <= N; i += 1) out.push(out[i - 1] + DIST[i - 1]);
+      return out;
+    })();
+    const closed = (() => {
+      const out = [0.05];
+      for (let i = 1; i <= N; i += 1) out.push((out[i - 1] + DIST[i - 1]) * 0.55);
+      return out;
+    })();
+    const valueAt = (arr, u) => {
+      const seg = Math.min(N - 1, Math.floor(u * N));
+      const local = u * N - seg;
+      return arr[seg] + (arr[seg + 1] - arr[seg]) * local;
+    };
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const pad = { l: 54, r: 26, t: 30, b: 46 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+      const mid = pad.t + plotH * 0.52;
+      const half = plotH * 0.34;
+      const xOf = (u) => pad.l + u * plotW;
+      const yOf = (v) => mid - (v / 0.5) * half;
+      const reveal = reduced() ? 1 : Math.max(0.02, state.t);
+
+      /* walls, hatched outside */
+      line(ctx, pad.l, yOf(0.5), pad.l + plotW, yOf(0.5), COL.line, 1.6);
+      line(ctx, pad.l, yOf(-0.5), pad.l + plotW, yOf(-0.5), COL.line, 1.6);
+      hatch(ctx, pad.l, yOf(0.5) - 12, plotW * reveal, 12, 'rgba(150,194,214,0.14)');
+      hatch(ctx, pad.l, yOf(-0.5), plotW * reveal, 12, 'rgba(150,194,214,0.14)');
+      line(ctx, pad.l, mid, pad.l + plotW, mid, COL.soft, 1, [3, 5]);
+
+      /* traces */
+      const trace = (arr, color, width) => {
+        ctx.save();
+        ctx.beginPath();
+        const n = Math.max(2, Math.floor(reveal * 120));
+        let pen = false;
+        for (let i = 0; i < n; i += 1) {
+          const u = i / 119;
+          const v = valueAt(arr, u);
+          const x = xOf(u);
+          const y = yOf(clamp(v, -0.62, 0.62));
+          if (Math.abs(v) > 0.56) { pen = false; continue; }
+          if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+        if ('setLineDash' in ctx) ctx.setLineDash([]);
+        ctx.stroke();
+        ctx.restore();
+      };
+      if (state.b) trace(closed, COL.accent2, 1.2);
+      if (state.a) trace(open, COL.accent, 1.8);
+
+      /* dimensions */
+      dim(ctx, pad.l + plotW, yOf(0.5), pad.l + plotW, yOf(-0.5), '1.00 m', { offset: 0, side: 1 });
+      dim(ctx, pad.l, h - 26, pad.l + plotW, h - 26, '6.00 m', { color: COL.soft });
+
+      /* station */
+      const px = xOf(state.x);
+      line(ctx, px, pad.t, px, yOf(-0.5), COL.ink, 1, [2, 3]);
+      const va = valueAt(open, state.x);
+      const vb = valueAt(closed, state.x);
+      if (state.a) dot(ctx, px, yOf(clamp(va, -0.62, 0.62)), 2.6, COL.accent);
+      if (state.b) dot(ctx, px, yOf(clamp(vb, -0.62, 0.62)), 2.4, COL.accent2);
+      text(ctx, `${(state.x * 6).toFixed(2)}`, px, pad.t - 8, { size: 8, align: 'center', color: COL.ink });
+      if (Math.abs(va) > 0.5) {
+        callout(ctx, px, yOf(0.5), px + 34, yOf(0.5) - 26, 'wall struck', COL.accent);
+      }
+
+      text(ctx, 'open loop', xOf(0.02) + 6, pad.t - 6, { size: 8, color: COL.accent });
+      text(ctx, 'corrected', xOf(0.02) + 72, pad.t - 6, { size: 8, color: COL.accent2 });
+
+      document.getElementById('aisleX').textContent = `${(state.x * 6).toFixed(2)} m`;
+      document.getElementById('aisleA').textContent = `${va >= 0 ? '+' : ''}${va.toFixed(2)}`;
+      document.getElementById('aisleB').textContent = `${vb >= 0 ? '+' : ''}${vb.toFixed(2)}`;
+      canvas.setAttribute('aria-valuenow', (state.x * 6).toFixed(2));
+    };
+
+    const set = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const p = (event.clientX - rect.left) / rect.width;
+      state.x = clamp((p * rect.width - 54) / (rect.width - 80), 0.01, 0.99);
+      draw();
+    };
+    let drag = false;
+    canvas.addEventListener('pointerdown', (e) => { drag = true; canvas.setPointerCapture(e.pointerId); set(e); });
+    canvas.addEventListener('pointermove', (e) => { if (drag) set(e); });
+    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('pointercancel', () => { drag = false; });
+    canvas.addEventListener('lostpointercapture', () => { drag = false; });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      state.x = clamp(state.x + (e.key === 'ArrowRight' ? 0.02 : -0.02), 0.01, 0.99);
+      draw();
+    });
+    canvas.style.cursor = 'crosshair';
+    return { canvas, draw, animate: () => {}, set t(v) { state.t = v; } };
+  })();
+
+  /* ===================== PLATE 02 · range fan ===================== */
+  const fan = (() => {
+    const canvas = document.getElementById('fan');
+    const state = { d: 5, theta: 18 * Math.PI / 180, mode: 'object', t: 0 };
+    const maxD = 9;
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const pad = { l: 46, r: 30, t: 30, b: 40 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+      const ox = pad.l + 14;
+      const oy = pad.t + plotH * 0.55;
+      const scale = Math.min((plotW - 30) / maxD, plotH / 3.4) * (reduced() ? 1 : Math.max(0.05, state.t));
+      const px = (m) => ox + m * scale;
+      const py = (m) => oy + m * scale;
+
+      /* axis + distance ticks */
+      line(ctx, ox, oy, ox + maxD * scale, oy, COL.soft, 1);
+      for (let m = 0; m <= maxD; m += 1) {
+        line(ctx, px(m), oy, px(m), oy + 4, COL.soft, 1);
+        if (m % 2 === 0) text(ctx, `${m}`, px(m), oy + 15, { size: 8, align: 'center' });
+      }
+
+      const R = state.d * scale;
+      const half = state.theta / 2;
+      /* beam edges */
+      line(ctx, ox, oy, ox + R * Math.cos(half), oy - R * Math.sin(half), COL.line, 1, [4, 4]);
+      line(ctx, ox, oy, ox + R * Math.cos(half), oy + R * Math.sin(half), COL.line, 1, [4, 4]);
+      /* arc of ambiguity */
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ox, oy, R, -half, half);
+      ctx.strokeStyle = COL.accent; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+      /* object */
+      const oxr = ox + R;
+      dot(ctx, oxr, oy, 4, COL.accent);
+      callout(ctx, oxr, oy, oxr + 44, oy - 34, 'object', COL.accent);
+
+      /* arc dimension: chord at the far end */
+      const ax = ox + R * Math.cos(half);
+      const ay1 = oy - R * Math.sin(half);
+      const ay2 = oy + R * Math.sin(half);
+      if (state.theta > 0.14) dim(ctx, ax, ay1, ax, ay2, `${(state.d * state.theta).toFixed(2)} m`, { color: COL.accent2, side: 1, offset: 0 });
+
+      /* range dimension */
+      dim(ctx, ox, oy + 58, oxr, oy + 58, `${state.d.toFixed(1)} m`, { color: COL.soft });
+
+      /* angle dimension */
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ox, oy, Math.min(46, R * 0.42), -half, half);
+      ctx.strokeStyle = COL.soft; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      text(ctx, `${Math.round(state.theta * 180 / Math.PI)}°`, ox + Math.min(56, R * 0.5), oy - 4, { size: 8, color: COL.ink });
+
+      /* emitter */
+      dot(ctx, ox, oy, 3, COL.ink);
+
+      document.getElementById('fanD').textContent = `${state.d.toFixed(1)} m`;
+      document.getElementById('fanT').textContent = `${Math.round(state.theta * 180 / Math.PI)}°`;
+      document.getElementById('fanA').textContent = `${(state.d * state.theta).toFixed(2)} m`;
+      const flight = (2 * state.d) / 343;
+      document.getElementById('fanF').textContent = `${(flight * 1e3).toFixed(1)} ms`;
+    };
+
+    const set = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const padL = 46 + 14;
+      const oy = 30 + (rect.height - 70) * 0.55;
+      const dx = x - padL;
+      const dy = Math.abs(y - oy);
+      if (state.mode === 'beam') {
+        state.theta = clamp((Math.atan2(dy, Math.max(8, dx)) * 2), 4 * Math.PI / 180, 70 * Math.PI / 180);
+      } else {
+        state.d = clamp(dx / (Math.min((rect.width - 76 - 30) / 9, (rect.height - 70) / 3.4) || 1), 0.6, 9);
+      }
+      draw();
+    };
+
+    let drag = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const padL = 46 + 14;
+      const oy = 30 + (rect.height - 70) * 0.55;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const scale = Math.min((rect.width - 76 - 30) / 9, (rect.height - 70) / 3.4);
+      const R = state.d * scale;
+      const half = state.theta / 2;
+      const onBeam = Math.hypot(x - (padL + R * Math.cos(half)), y - (oy - R * Math.sin(half))) < 26
+        || Math.hypot(x - (padL + R * Math.cos(half)), y - (oy + R * Math.sin(half))) < 26;
+      state.mode = onBeam ? 'beam' : 'object';
+      drag = true;
+      canvas.setPointerCapture(e.pointerId);
+      set(e);
+    });
+    canvas.addEventListener('pointermove', (e) => { if (drag) set(e); });
+    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('pointercancel', () => { drag = false; });
+    canvas.addEventListener('lostpointercapture', () => { drag = false; });
+    canvas.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 0.5 : 0.15;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        state.d = clamp(state.d + (e.key === 'ArrowRight' ? step : -step), 0.6, 9);
+        draw();
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.theta = clamp(state.theta + (e.key === 'ArrowUp' ? 1 : -1) * Math.PI / 180 * 2, 4 * Math.PI / 180, 70 * Math.PI / 180);
+        draw();
+      }
+    });
+    canvas.style.cursor = 'crosshair';
+    return { canvas, draw, animate: () => {}, set t(v) { state.t = v; } };
+  })();
+
+  /* ===================== PLATE 03 · USL ===================== */
+  const usl = (() => {
+    const canvas = document.getElementById('usl');
+    const state = { alpha: 0.03, beta: 0.0015, mode: 'alpha', t: 0 };
+    const usl = (n, a, b) => n / (1 + a * (n - 1) + b * n * (n - 1));
+    const NMAX = 64;
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const pad = { l: 54, r: 30, t: 34, b: 96 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+      let peakN = 1;
+      let peak = usl(1, state.alpha, state.beta);
+      for (let n = 2; n <= NMAX; n += 1) {
+        const v = usl(n, state.alpha, state.beta);
+        if (v > peak) { peak = v; peakN = n; }
+      }
+      const yMax = Math.max(4, peak * 1.16);
+      const xOf = (n) => pad.l + (n / NMAX) * plotW;
+      const yOf = (v) => pad.t + plotH - (v / yMax) * plotH;
+
+      /* axes + ticks */
+      line(ctx, pad.l, pad.t + plotH, pad.l + plotW, pad.t + plotH, COL.line, 1);
+      line(ctx, pad.l, pad.t, pad.l, pad.t + plotH, COL.line, 1);
+      for (let n = 0; n <= NMAX; n += 16) {
+        line(ctx, xOf(n), pad.t + plotH, xOf(n), pad.t + plotH + 4, COL.soft, 1);
+        text(ctx, `${n}`, xOf(n), pad.t + plotH + 15, { size: 8, align: 'center' });
+      }
+      for (let k = 0; k <= 3; k += 1) {
+        const v = (yMax / 3) * k;
+        line(ctx, pad.l - 4, yOf(v), pad.l, yOf(v), COL.soft, 1);
+        text(ctx, v.toFixed(0), pad.l - 8, yOf(v) + 3, { size: 8, align: 'right' });
+      }
+      text(ctx, 'swarm size n', pad.l + plotW / 2, h - 16, { size: 8, align: 'center', uppercase: true });
+      text(ctx, 'capacity', pad.l - 8, pad.t - 10, { size: 8, align: 'right', uppercase: true });
+
+      /* curve, construction style */
+      ctx.save();
+      ctx.beginPath();
+      const reveal = reduced() ? 1 : Math.max(0.04, state.t);
+      const limit = Math.max(2, Math.floor(reveal * NMAX * 2));
+      for (let i = 0; i <= limit; i += 1) {
+        const n = 1 + (i / 2);
+        if (n > NMAX) break;
+        const x = xOf(n);
+        const y = yOf(usl(n, state.alpha, state.beta));
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+
+      /* peak callout */
+      const px = xOf(peakN);
+      const py = yOf(peak);
+      line(ctx, px, py, px, pad.t + plotH, COL.soft, 1, [2, 3]);
+      dot(ctx, px, py, 2.6, COL.accent);
+      callout(ctx, px, py, Math.min(pad.l + plotW - 8, px + 40), py - 26, `peak n=${peakN}`, COL.accent);
+
+      /* handles */
+      const hx = pad.l + (state.alpha / 0.15) * plotW * 0.46;
+      const hx2 = pad.l + (state.beta / 0.004) * plotW * 0.46;
+      const hy = pad.t + plotH + 32;
+      line(ctx, pad.l, hy, pad.l + plotW * 0.46, hy, COL.soft, 1);
+      line(ctx, pad.l + plotW * 0.54, hy, pad.l + plotW, hy, COL.soft, 1);
+      dot(ctx, hx, hy, 4, state.mode === 'alpha' ? COL.accent : COL.ink);
+      dot(ctx, hx2 + plotW * 0.54, hy, 4, state.mode === 'beta' ? COL.accent : COL.ink);
+      text(ctx, 'α', pad.l - 2, hy + 3, { size: 8, color: COL.ink });
+      text(ctx, 'β', pad.l + plotW * 0.54 - 2, hy + 3, { size: 8, color: COL.ink });
+
+      document.getElementById('uslA').textContent = state.alpha.toFixed(3);
+      document.getElementById('uslB').textContent = state.beta.toFixed(4);
+      document.getElementById('uslP').textContent = `n = ${peakN}`;
+    };
+
+    const set = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const padL = 54;
+      const plotW = rect.width - 84;
+      const hy = 30 + (rect.height - 88) + 34;
+      if (state.mode === 'beta' || (Math.abs(y - hy) < 18 && x > padL + plotW * 0.5)) {
+        state.mode = 'beta';
+        state.beta = clamp(((x - padL - plotW * 0.54) / (plotW * 0.46)) * 0.004, 0, 0.004);
+      } else {
+        state.mode = 'alpha';
+        state.alpha = clamp(((x - padL) / (plotW * 0.46)) * 0.15, 0, 0.15);
+      }
+      draw();
+    };
+    let drag = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const padL = 54;
+      const plotW = rect.width - 84;
+      const hy = 30 + (rect.height - 88) + 34;
+      const x = e.clientX - rect.left;
+      state.mode = x > padL + plotW * 0.5 ? 'beta' : 'alpha';
+      drag = true;
+      canvas.setPointerCapture(e.pointerId);
+      set(e);
+    });
+    canvas.addEventListener('pointermove', (e) => { if (drag) set(e); });
+    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('pointercancel', () => { drag = false; });
+    canvas.addEventListener('lostpointercapture', () => { drag = false; });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      if (state.mode === 'beta') state.beta = clamp(state.beta + dir * 0.0002, 0, 0.004);
+      else state.alpha = clamp(state.alpha + dir * 0.005, 0, 0.15);
+      draw();
+    });
+    canvas.style.cursor = 'ew-resize';
+    return { canvas, draw, animate: () => {}, set t(v) { state.t = v; } };
+  })();
+
+  /* ===================== PLATE 04 · drift ===================== */
+  const drift = (() => {
+    const canvas = document.getElementById('drift');
+    const state = { theta: 0.5, t: 0, mode: 'theta' };
+    const N = 20;
+    const m = 3;
+    const choose = (n, k) => {
+      if (k < 0 || k > n) return 0;
+      let r = 1;
+      for (let i = 1; i <= k; i += 1) r = (r * (n - k + i)) / i;
+      return r;
+    };
+    const pmf = (k, a) => choose(m, k) * Math.pow(a, k) * Math.pow(1 - a, m - k);
+    const pBA = (a) => {
+      const need = Math.ceil(state.theta * (m + 1) - 1e-9);
+      let s = 0;
+      for (let k = Math.max(0, need); k <= m; k += 1) s += pmf(k, a);
+      return (1 - a) * s;
+    };
+    const pAB = (a) => {
+      const lim = Math.floor(state.theta * (m + 1) - 1 + 1e-9);
+      let s = 0;
+      for (let k = 0; k <= Math.min(m, lim); k += 1) s += pmf(k, a);
+      return a * s;
+    };
+    const driftAt = (a) => (pBA(a) - pAB(a)) / N;
+
+    const draw = () => {
+      const { ctx, w, h } = fit(canvas);
+      ground(ctx, w, h);
+      const pad = { l: 54, r: 30, t: 34, b: 96 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+      let yMax = 0.001;
+      for (let i = 1; i < 100; i += 1) yMax = Math.max(yMax, Math.abs(driftAt(i / 100)));
+      yMax *= 1.2;
+
+      const xOf = (a) => pad.l + a * plotW;
+      const yOf = (v) => pad.t + plotH / 2 - (v / yMax) * (plotH / 2);
+      line(ctx, pad.l, yOf(0), pad.l + plotW, yOf(0), COL.line, 1);
+      line(ctx, pad.l, pad.t, pad.l, pad.t + plotH, COL.line, 1);
+
+      for (let i = 0; i <= 4; i += 1) {
+        const a = i / 4;
+        line(ctx, xOf(a), pad.t + plotH, xOf(a), pad.t + plotH + 4, COL.soft, 1);
+        text(ctx, a.toFixed(2), xOf(a), pad.t + plotH + 15, { size: 8, align: 'center' });
+      }
+      text(ctx, 'α — fraction in state a', pad.l + plotW / 2, h - 16, { size: 8, align: 'center', uppercase: true });
+      text(ctx, 'Δα', pad.l - 8, yOf(yMax) + 2, { size: 8, align: 'right' });
+
+      /* curve + flow arrows on the axis */
+      ctx.save();
+      ctx.beginPath();
+      const reveal = reduced() ? 1 : Math.max(0.04, state.t);
+      const lim = Math.floor(reveal * 200);
+      for (let i = 0; i <= lim; i += 1) {
+        const a = i / 200;
+        const x = xOf(a);
+        const y = yOf(driftAt(a));
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+
+      const arrows = [0.1, 0.3, 0.45, 0.55, 0.7, 0.9];
+      arrows.forEach((a) => {
+        const d = driftAt(a);
+        if (Math.abs(d) < yMax * 0.06) return;
+        const x = xOf(a);
+        const y = pad.t + plotH + 8;
+        const dir = d > 0 ? 1 : -1;
+        line(ctx, x, y, x + dir * 10, y, COL.soft, 1);
+        line(ctx, x + dir * 10, y, x + dir * 5, y - 3, COL.soft, 1);
+        line(ctx, x + dir * 10, y, x + dir * 5, y + 3, COL.soft, 1);
+      });
+
+      /* threshold handle */
+      const tx = xOf(state.theta);
+      line(ctx, tx, pad.t, tx, pad.t + plotH, COL.ink, 1, [2, 3]);
+      dot(ctx, tx, pad.t + plotH + 30, 4, COL.accent);
+      text(ctx, `θ ${state.theta.toFixed(2)}`, tx, pad.t + plotH + 16, { size: 8, align: 'center', color: COL.ink });
+
+      /* equilibrium */
+      let root = null;
+      let prev = driftAt(0.004);
+      for (let i = 1; i <= 240; i += 1) {
+        const a = i / 240;
+        const cur = driftAt(a);
+        if (prev !== 0 && Math.sign(cur) !== Math.sign(prev) && a > 0.02 && a < 0.98) root = a;
+        prev = cur;
+      }
+      if (root !== null) {
+        dot(ctx, xOf(root), yOf(0), 2.6, COL.accent);
+        text(ctx, 'α*', xOf(root), yOf(0) - 8, { size: 8, align: 'center', color: COL.ink });
+      }
+
+      document.getElementById('driftT').textContent = state.theta.toFixed(2);
+      document.getElementById('driftE').textContent = root === null ? '—' : root.toFixed(2);
+      const at = driftAt(0.6);
+      document.getElementById('driftD').textContent = `${at >= 0 ? '+' : ''}${at.toFixed(4)}`;
+    };
+
+    const set = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const padL = 54;
+      const plotW = rect.width - 84;
+      state.theta = clamp((x - padL) / plotW, 0.3, 0.8);
+      draw();
+    };
+    let drag = false;
+    canvas.addEventListener('pointerdown', (e) => { drag = true; canvas.setPointerCapture(e.pointerId); set(e); });
+    canvas.addEventListener('pointermove', (e) => { if (drag) set(e); });
+    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('pointercancel', () => { drag = false; });
+    canvas.addEventListener('lostpointercapture', () => { drag = false; });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      state.theta = clamp(state.theta + (e.key === 'ArrowRight' ? 0.01 : -0.01), 0.3, 0.8);
+      draw();
+    });
+    canvas.style.cursor = 'ew-resize';
+    return { canvas, draw, animate: () => {}, set t(v) { state.t = v; } };
+  })();
+
+  /* ===================== construction draw-in ===================== */
+  const plates = { aisle, fan, usl, drift };
+  Object.values(plates).forEach((p) => { p.t = 1; p.draw(); });
+
+  const run = (key, p) => {
+    if (reduced()) { p.t = 1; p.draw(); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      const v = Math.min(1, 1 - Math.pow(1 - Math.min(1, (now - start) / 820), 3));
+      p.t = v;
+      p.draw();
+      if (v < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  const seen = {};
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const key = Object.keys(plates).find((k) => plates[k].canvas === e.target);
+      if (!key) return;
+      if (e.isIntersecting && !seen[key]) { seen[key] = true; run(key, plates[key]); }
+      if (!e.isIntersecting) seen[key] = false;
+    });
+  }, { threshold: 0.3 });
+  Object.values(plates).forEach((p) => io.observe(p.canvas));
+
+  let frame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => Object.values(plates).forEach((p) => p.draw()));
+  });
+})();
+</script>
+</body>
+</html>

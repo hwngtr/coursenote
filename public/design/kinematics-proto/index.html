@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kinematics, three ways — prototype</title>
+    <style>
+      :root {
+        --bg: #000; --ink: #f1efe8; --muted: rgba(241,239,232,.55);
+        --line: #26262b; --line-strong: #3a3a42; --signal: #34d399;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body { margin: 0; color: var(--ink); background: var(--bg); font-family: var(--sans); font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+      .proto-picker {
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
+        display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+        background: rgba(10, 10, 10, 0.82);
+        -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+        box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 8px 24px rgba(0,0,0,.24), 0 2px 6px rgba(0,0,0,.12);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; line-height: 1; -webkit-font-smoothing: antialiased;
+        user-select: none; -webkit-user-select: none;
+      }
+      .proto-picker-highlight { position: absolute; top: 4px; left: 0; height: 28px; border-radius: 999px; background: rgba(255,255,255,.12); }
+      .proto-picker[data-ready] .proto-picker-highlight { transition: transform 250ms cubic-bezier(.23,1,.32,1), width 250ms cubic-bezier(.23,1,.32,1); }
+      @media (prefers-reduced-motion: reduce) { .proto-picker[data-ready] .proto-picker-highlight { transition: none; } }
+      .proto-picker-item {
+        position: relative; display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; border-radius: 999px;
+        background: transparent; color: rgba(255,255,255,.55); font: inherit; cursor: pointer;
+        transition: color 150ms ease-out, transform 160ms cubic-bezier(.23,1,.32,1);
+      }
+      @media (hover: hover) and (pointer: fine) { .proto-picker-item:hover { color: rgba(255,255,255,.85); } }
+      .proto-picker-item:active { transform: scale(.97); }
+      .proto-picker-item:focus-visible { outline: 2px solid rgba(255,255,255,.4); outline-offset: 2px; }
+      .proto-picker-item[data-active] { color: #fff; }
+      .proto-picker-divider { width: 1px; height: 16px; margin: 0 4px; background: rgba(255,255,255,.12); }
+      .proto-picker-replay { padding: 0 10px; font-size: 14px; }
+      .proto-picker[data-position="top"] { bottom: auto; top: 24px; }
+
+      /* article context (shared chrome) */
+      .wrap { max-width: 880px; margin: 0 auto; padding: 56px 24px 140px; }
+      .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+      h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 600; letter-spacing: -.02em; line-height: 1.08; margin: 12px 0 10px; }
+      .deck { color: rgba(241,239,232,.72); margin: 0 0 26px; max-width: 62ch; }
+      .plate { border: 1px solid #26382d; background: #020a06; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: end; padding: 14px 16px; border-bottom: 1px solid #123726; font-family: var(--mono); }
+      .ctl label { display: block; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: rgba(215,245,230,.5); margin-bottom: 4px; }
+      .ctl output { color: #d7f5e6; font-variant-numeric: tabular-nums; margin-left: 8px; }
+      .ctl input[type='range'] { width: 200px; accent-color: var(--signal); height: 28px; }
+      canvas.lab { display: block; width: 100%; height: 380px; }
+      .story { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid #123726; font-family: var(--mono); }
+      .story button {
+        width: 44px; height: 36px; border: 1px solid #1d5a3c; border-radius: 6px; background: transparent;
+        color: #d7f5e6; font-size: 15px; cursor: pointer; transition: border-color 140ms ease-out, color 140ms ease-out, transform 120ms ease-out;
+      }
+      .story button:hover:not(:disabled) { border-color: var(--signal); }
+      .story button:active:not(:disabled) { color: var(--signal); transform: translateY(1px); }
+      .story button:disabled { opacity: .3; cursor: default; }
+      .story .count { font-size: 11px; color: #9fd8bb; font-variant-numeric: tabular-nums; }
+      .story .cap { font-size: 12px; color: rgba(215,245,230,.8); }
+      .figcap { font-size: 13px; color: rgba(241,239,232,.62); margin-top: 12px; max-width: 70ch; }
+      .figcap b { color: var(--ink); }
+      .hint { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <nav class="proto-picker" aria-label="Prototype variants">
+      <span class="proto-picker-highlight" aria-hidden="true"></span>
+      <button class="proto-picker-item" data-active aria-current="true">Top-down</button>
+      <button class="proto-picker-item">Velocity space</button>
+      <button class="proto-picker-item">Rollout race</button>
+      <span class="proto-picker-divider" aria-hidden="true"></span>
+      <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+    </nav>
+
+    <script>
+      const stage = document.getElementById('stage');
+      const picker = document.querySelector('.proto-picker');
+      const highlight = picker.querySelector('.proto-picker-highlight');
+      const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+      const replay = picker.querySelector('.proto-picker-replay');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let current = 0;
+      let cleanup = null;
+
+      const FRAMES = [
+        { caption: 'Equal wheel speeds: the centre of rotation is at infinity and the base drives straight.', vL: 0.35, vR: 0.35 },
+        { caption: 'Right wheel faster: the base follows an arc around its instantaneous centre.', vL: 0.15, vR: 0.45 },
+        { caption: 'Opposite speeds: the centre sits at the axle midpoint and the base spins in place.', vL: -0.35, vR: 0.35 },
+      ];
+
+      function shell(hint) {
+        return '<div class="wrap">' +
+          '<div class="eyebrow">AMR · 04 · Kinematics and Motion Constraints</div>' +
+          '<h1>Two wheel speeds, one instantaneous centre</h1>' +
+          '<p class="deck">The differential drive, reimagined. Drag the wheel speeds — the geometry answers.</p>' +
+          '<div class="plate">' +
+            '<div class="controls">' +
+              '<div class="ctl"><label for="vL">Left wheel speed<output id="vLOut"></output></label><input id="vL" type="range" min="-0.6" max="0.6" step="0.05" value="0.15"></div>' +
+              '<div class="ctl"><label for="vR">Right wheel speed<output id="vROut"></output></label><input id="vR" type="range" min="-0.6" max="0.6" step="0.05" value="0.45"></div>' +
+              '<div class="ctl"><label for="track">Wheel track 2l<output id="trackOut"></output></label><input id="track" type="range" min="0.24" max="0.6" step="0.02" value="0.4"></div>' +
+            '</div>' +
+            '<canvas class="lab" aria-label="Interactive differential drive figure"></canvas>' +
+            '<div class="story">' +
+              '<button type="button" class="prev" aria-label="Previous frame">←</button>' +
+              '<span class="count">01 / 03</span>' +
+              '<button type="button" class="next" aria-label="Next frame">→</button>' +
+              '<span class="cap"></span>' +
+            '</div>' +
+          '</div>' +
+          '<p class="figcap"><b>Figure 1 · The axle as a lever.</b> The distance to the centre of rotation is fixed by the ratio of the two wheel speeds.</p>' +
+          (hint ? '<p class="hint">' + hint + '</p>' : '') +
+        '</div>';
+      }
+
+      function wireControls(draw) {
+        const vL = document.getElementById('vL'), vR = document.getElementById('vR'), track = document.getElementById('track');
+        const outs = { vL: document.getElementById('vLOut'), vR: document.getElementById('vROut'), track: document.getElementById('trackOut') };
+        const cap = document.querySelector('.story .cap');
+        const count = document.querySelector('.story .count');
+        const prev = document.querySelector('.story .prev'), next = document.querySelector('.story .next');
+        let frame = 0;
+        const vals = () => ({ vL: Number(vL.value), vR: Number(vR.value), track: Number(track.value) });
+        const syncOuts = () => {
+          outs.vL.textContent = Number(vL.value).toFixed(2) + ' m/s';
+          outs.vR.textContent = Number(vR.value).toFixed(2) + ' m/s';
+          outs.track.textContent = Number(track.value).toFixed(2) + ' m';
+        };
+        const isFrame = () => {
+          const f = FRAMES[frame], v = vals();
+          const close = (a, b) => Math.abs(a - b) < 1e-9;
+          return close(v.vL, f.vL) && close(v.vR, f.vR);
+        };
+        const renderCap = () => {
+          count.textContent = '0' + (frame + 1) + ' / 03';
+          cap.textContent = isFrame() ? FRAMES[frame].caption : 'Free play — your settings. Step to resume the story.';
+          prev.disabled = frame === 0;
+          next.disabled = frame === 2;
+        };
+        const applyFrame = (i) => {
+          frame = Math.max(0, Math.min(2, i));
+          vL.value = FRAMES[frame].vL; vR.value = FRAMES[frame].vR;
+          syncOuts(); renderCap(); draw(vals());
+        };
+        const onInput = () => { syncOuts(); renderCap(); draw(vals()); };
+        [vL, vR, track].forEach((el) => el.addEventListener('input', onInput));
+        prev.addEventListener('click', () => applyFrame(frame - 1));
+        next.addEventListener('click', () => applyFrame(frame + 1));
+        syncOuts(); renderCap();
+        return { vals, applyFrame, draw };
+      }
+
+      function setupCanvas(canvas) {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const fit = () => {
+          const r = canvas.getBoundingClientRect();
+          canvas.width = Math.round(r.width * dpr);
+          canvas.height = Math.round(r.height * dpr);
+        };
+        fit();
+        const ctx = canvas.getContext('2d');
+        return { ctx, w: () => canvas.width / dpr, h: () => canvas.height / dpr, dpr, fit };
+      }
+
+      function kin(v) {
+        const l = v.track / 2;
+        const vel = (v.vR + v.vL) / 2;
+        const om = (v.vR - v.vL) / (2 * l);
+        const R = Math.abs(v.vR - v.vL) < 1e-9 ? Infinity : (l * (v.vR + v.vL)) / (v.vR - v.vL);
+        return { vel, om, R };
+      }
+
+      function rollout(v, steps, dt) {
+        const { vel, om } = kin(v);
+        let x = 0, y = 0, th = 0;
+        const pts = [{ x, y, th }];
+        for (let i = 0; i < steps; i++) {
+          if (Math.abs(om) < 1e-9) { x += vel * dt * Math.cos(th); y += vel * dt * Math.sin(th); }
+          else {
+            const R = vel / om;
+            const nth = th + om * dt;
+            x += R * (Math.sin(nth) - Math.sin(th));
+            y += -R * (Math.cos(nth) - Math.cos(th));
+            th = nth;
+          }
+          pts.push({ x, y, th });
+        }
+        return pts;
+      }
+
+      // ---------- Variant 1: Top-down instrument ----------
+      function renderTopDown() {
+        const c = setupCanvas(document.querySelector('canvas.lab'));
+        const draw = (v) => {
+          const { ctx, w, h, dpr } = { ctx: c.ctx, w: c.w(), h: c.h(), dpr: c.dpr };
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#020a06'; ctx.fillRect(0, 0, w, h);
+          const { vel, om, R } = kin(v);
+          const cx = w * 0.42, cy = h * 0.6;
+          const trackPx = Math.max(30, Math.min(110, v.track * 160));
+          const S = 120;
+          ctx.strokeStyle = '#123726'; ctx.lineWidth = 1; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(52,211,153,.85)'; ctx.lineWidth = 2; ctx.beginPath();
+          const pts = rollout(v, 160, 0.06);
+          let started = false;
+          for (const p of pts) {
+            const x = cx + p.x * S, y = cy - p.y * S;
+            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.restore();
+          if (Number.isFinite(R)) {
+            const icrY = cy - R * S;
+            if (icrY > 24 && icrY < h - 24) {
+              ctx.save(); ctx.strokeStyle = 'rgba(241,239,232,.5)'; ctx.setLineDash([3,4]); ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, icrY); ctx.stroke(); ctx.setLineDash([]);
+              ctx.strokeStyle = '#f1efe8'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(cx - 7, icrY); ctx.lineTo(cx + 7, icrY); ctx.moveTo(cx, icrY - 7); ctx.lineTo(cx, icrY + 7); ctx.stroke();
+              ctx.fillStyle = '#f1efe8'; ctx.font = '600 12px monospace'; ctx.textAlign = 'left';
+              ctx.fillText('ICR', cx + 12, icrY - 8);
+              ctx.fillText('R ' + R.toFixed(2) + ' m', cx + 12, icrY + 18);
+              ctx.restore();
+            }
+          }
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.strokeStyle = '#f1efe8'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(-32, -trackPx/2, 64, trackPx);
+          ctx.fillStyle = '#f1efe8';
+          ctx.fillRect(-4, -trackPx/2 - 8, 8, 16);
+          ctx.fillRect(-4, trackPx/2 - 8, 8, 16);
+          ctx.beginPath(); ctx.moveTo(32, -5); ctx.lineTo(46, 0); ctx.lineTo(32, 5); ctx.closePath(); ctx.fill();
+          ctx.restore();
+          const arrow = (y, speed) => {
+            const len = Math.max(-56, Math.min(56, speed * 110));
+            if (Math.abs(len) < 8) return;
+            ctx.save(); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx + (len > 0 ? 34 : -34) - (len > 0 ? 0 : 0), y); ctx.lineTo(cx + 34 + len, y); ctx.stroke(); ctx.restore();
+          };
+          arrow(cy - trackPx/2, v.vL);
+          arrow(cy + trackPx/2, v.vR);
+          ctx.fillStyle = 'rgba(215,245,230,.75)'; ctx.font = '12px monospace'; ctx.textAlign = 'right';
+          const lines = ['v ' + vel.toFixed(2) + ' m/s', 'ω ' + om.toFixed(2) + ' rad/s', 'R ' + (Number.isFinite(R) ? R.toFixed(2) + ' m' : '∞')];
+          lines.forEach((s, i) => ctx.fillText(s, w - 16, 34 + i * 18));
+        };
+        const ctl = wireControls(draw);
+        draw(ctl.vals());
+        return () => {};
+      }
+
+      // ---------- Variant 2: Velocity space ----------
+      function renderVelocitySpace() {
+        const canvas = document.querySelector('canvas.lab');
+        const c = setupCanvas(canvas);
+        let drag = null;
+        const draw = (v) => {
+          const { ctx, w, h, dpr } = { ctx: c.ctx, w: c.w(), h: c.h(), dpr: c.dpr };
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#020a06'; ctx.fillRect(0, 0, w, h);
+          const plotW = w * 0.58, plotH = h - 56;
+          const x0 = 54, y0 = 18;
+          const X = (val) => x0 + (val + 0.6) / 1.2 * plotW;
+          const Y = (val) => y0 + (0.6 - val) / 1.2 * plotH;
+          ctx.strokeStyle = '#123726'; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, plotW, plotH);
+          ctx.save(); ctx.strokeStyle = 'rgba(52,211,153,.35)'; ctx.beginPath();
+          ctx.moveTo(x0, Y(0)); ctx.lineTo(x0 + plotW, Y(0)); ctx.moveTo(X(0), y0); ctx.lineTo(X(0), y0 + plotH); ctx.stroke(); ctx.restore();
+          const diag = (fn, color, width, dash) => {
+            ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; if (dash) ctx.setLineDash([5,4]);
+            ctx.beginPath();
+            for (let i = 0; i <= 80; i++) {
+              const vl = -0.6 + i * 1.2 / 80;
+              const vr = fn(vl);
+              if (vr < -0.62 || vr > 0.62 || !Number.isFinite(vr)) continue;
+              const x = X(vl), y = Y(vr);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke(); ctx.restore();
+          };
+          [0.3, 0.6, 1.2, 2.4].forEach((R) => {
+            const l = v.track / 2;
+            diag((vl) => vl * (R + l) / (R - l), 'rgba(52,211,153,.18)', 1, false);
+            diag((vl) => vl * (R - l) / (R + l) * -1 * -1, 'rgba(52,211,153,.10)', 1, false);
+          });
+          diag((vl) => vl, '#f1efe8', 2, false);
+          diag((vl) => -vl, 'rgba(248,113,113,.8)', 1.5, true);
+          ctx.fillStyle = 'rgba(215,245,230,.8)'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+          ctx.fillText('vL = vR · straight', X(0.32), Y(0.32) - 10);
+          ctx.fillText('vL = −vR · spin', X(-0.42), Y(0.42) - 10);
+          ctx.fillText('vL →', x0 + plotW - 34, y0 + plotH + 18);
+          ctx.fillText('vR →', x0 - 34, y0 + 12);
+          const px = X(v.vL), py = Y(v.vR);
+          ctx.strokeStyle = 'rgba(241,239,232,.45)'; ctx.setLineDash([3,4]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px, y0 + plotH); ctx.lineTo(px, py); ctx.lineTo(x0, py); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#020a06'; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+          const { vel, om, R } = kin(v);
+          const rx0 = x0 + plotW + 36;
+          ctx.fillStyle = '#d7f5e6'; ctx.font = '600 12px monospace'; ctx.textAlign = 'left';
+          ctx.fillText('v = ' + vel.toFixed(2) + ' m/s', rx0, y0 + 30);
+          ctx.fillText('ω = ' + om.toFixed(2) + ' rad/s', rx0, y0 + 52);
+          ctx.fillText('R = ' + (Number.isFinite(R) ? R.toFixed(2) + ' m' : '∞'), rx0, y0 + 74);
+          ctx.fillStyle = 'rgba(215,245,230,.55)';
+          ctx.font = '11px monospace';
+          ctx.fillText('Drag the point, or use', rx0, y0 + 108);
+          ctx.fillText('the sliders below.', rx0, y0 + 126);
+          ctx.fillText('Contours: turning radius.', rx0, y0 + 152);
+        };
+        const ctl = wireControls(draw);
+        const toVals = (e) => {
+          const r = canvas.getBoundingClientRect();
+          const plotW = r.width * 0.58, x0 = 54, y0 = 18, plotH = r.height - 56;
+          const cxp = Math.max(0, Math.min(1, (e.clientX - r.left - x0) / plotW));
+          const cyp = Math.max(0, Math.min(1, (e.clientY - r.top - y0) / plotH));
+          return { vL: -0.6 + cxp * 1.2, vR: 0.6 - cyp * 1.2 };
+        };
+        canvas.addEventListener('pointerdown', (e) => { drag = true; canvas.setPointerCapture(e.pointerId); move(e); });
+        const move = (e) => {
+          if (!drag) return;
+          const { vL, vR } = toVals(e);
+          const lv = document.getElementById('vL'), rv = document.getElementById('vR');
+          lv.value = vL.toFixed(2); rv.value = vR.toFixed(2);
+          lv.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        canvas.addEventListener('pointermove', move);
+        canvas.addEventListener('pointerup', () => { drag = false; });
+        canvas.addEventListener('pointercancel', () => { drag = false; });
+        draw(ctl.vals());
+        return () => { drag = null; };
+      }
+
+      // ---------- Variant 3: Rollout race ----------
+      function renderRace() {
+        const canvas = document.querySelector('canvas.lab');
+        const c = setupCanvas(canvas);
+        let raf = 0, startT = performance.now();
+        const lanes = [
+          { label: 'straight · 0.35 / 0.35', v: { vL: 0.35, vR: 0.35, track: 0.4 }, color: 'rgba(241,239,232,.9)' },
+          { label: 'arc left · 0.15 / 0.45', v: { vL: 0.15, vR: 0.45, track: 0.4 }, color: '#34d399' },
+          { label: 'arc right · 0.45 / 0.15', v: { vL: 0.45, vR: 0.15, track: 0.4 }, color: 'rgba(248,113,113,.9)' },
+        ];
+        const draw = (v, progress) => {
+          const { ctx, w, h, dpr } = { ctx: c.ctx, w: c.w(), h: c.h(), dpr: c.dpr };
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#020a06'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#123726'; ctx.lineWidth = 1; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
+          const laneYs = [h * 0.24, h * 0.5, h * 0.76];
+          const drawLane = (laneV, ly, color, p, mine) => {
+            const pts = rollout({ ...laneV, track: v.track }, 220, 0.05);
+            const S = 46;
+            ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = mine ? 2.5 : 1.8;
+            ctx.beginPath();
+            const upto = Math.max(1, Math.floor(pts.length * p));
+            for (let i = 0; i < upto; i++) {
+              const x = 60 + pts[i].x * S, y = ly - pts[i].y * S;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            const last = pts[upto - 1];
+            const x = 60 + last.x * S, y = ly - last.y * S;
+            ctx.translate(x, y); ctx.rotate(-last.th);
+            ctx.fillStyle = color;
+            ctx.fillRect(-9, -5, 18, 10);
+            ctx.fillStyle = '#020a06'; ctx.fillRect(-9, -5, 4, 10); ctx.fillRect(5, -5, 4, 10);
+            ctx.restore();
+          };
+          lanes.forEach((lane, i) => drawLane(lane.v, laneYs[i], lane.color, progress, false));
+          drawLane(v, h * 0.88, '#34d399', progress, true);
+          ctx.fillStyle = 'rgba(215,245,230,.8)'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+          lanes.forEach((lane, i) => ctx.fillText(lane.label, 20, laneYs[i] - 26));
+          ctx.fillStyle = '#34d399';
+          ctx.fillText('yours · ' + v.vL.toFixed(2) + ' / ' + v.vR.toFixed(2), 20, h * 0.88 - 26);
+        };
+        let current = { vL: 0.15, vR: 0.45, track: 0.4 };
+        const ctl = wireControls((v) => { current = v; draw(v, reduceMotion ? 1 : ((performance.now() - startT) % 6000) / 6000); });
+        const loop = (now) => {
+          const p = reduceMotion ? 1 : ((now - startT) % 6000) / 6000;
+          draw(current, p);
+          if (!reduceMotion) raf = requestAnimationFrame(loop);
+        };
+        draw(current, reduceMotion ? 1 : 0);
+        if (!reduceMotion) raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+      }
+
+      const variants = [
+        () => { stage.innerHTML = shell('Top-down instrument: literal plan view. Drag the sliders; the ICR crosshair rides the axle line.'); cleanup = renderTopDown(); },
+        () => { stage.innerHTML = shell('Velocity space: drag the operating point itself. Diagonals are straight and spin; faint curves are constant-radius contours.'); cleanup = renderVelocitySpace(); },
+        () => { stage.innerHTML = shell('Rollout race: three fixed ghosts run the corridor while your pair races the bottom lane. Press ↻ to restart the run.'); cleanup = renderRace(); },
+      ];
+
+      function moveHighlight() {
+        const el = items[current];
+        highlight.style.width = el.offsetWidth + 'px';
+        highlight.style.transform = 'translateX(' + el.offsetLeft + 'px)';
+      }
+      function mount(i) {
+        if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+        stage.innerHTML = '';
+        requestAnimationFrame(() => { variants[i](); });
+      }
+      function setActive(i) {
+        if (i < 0 || i >= variants.length) return;
+        current = i;
+        items.forEach((el, j) => {
+          el.toggleAttribute('data-active', j === i);
+          if (j === i) el.setAttribute('aria-current', 'true');
+          else el.removeAttribute('aria-current');
+        });
+        moveHighlight();
+        const url = new URL(location);
+        url.searchParams.set('v', i + 1);
+        history.replaceState(null, '', url);
+        mount(i);
+      }
+      items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+      replay?.addEventListener('click', () => mount(current));
+      window.addEventListener('resize', moveHighlight);
+      document.addEventListener('keydown', (e) => {
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= variants.length) setActive(num - 1);
+        else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
+        else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
+        else if (e.key === 'r' || e.key === 'R') mount(current);
+      });
+      const requested = parseInt(new URLSearchParams(location.search).get('v'), 10);
+      setActive(requested >= 1 && requested <= variants.length ? requested - 1 : 0);
+      requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
+    </script>
+  </body>
+</html>

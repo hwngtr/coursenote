@@ -1,0 +1,296 @@
+/* ==========================================================================
+   STYLE LAB — control chamber
+   Distill's figure grammar, relit for a desert control room.
+   One accent. Twenty directions. Nothing here ships until a number is picked.
+   ========================================================================== */
+
+:root {
+  --ground: #0a0b09;
+  --panel: #101210;
+  --panel-2: #141713;
+  --glass: #0c120e;
+  --rule: rgba(232, 222, 200, 0.12);
+  --rule-strong: rgba(232, 222, 200, 0.26);
+  --ink: #e9e3d5;
+  --muted: rgba(233, 227, 213, 0.56);
+  --dim: rgba(233, 227, 213, 0.3);
+  --accent: #e8a33d;
+  --accent-dim: rgba(232, 163, 61, 0.32);
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Andale Mono', monospace;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+
+/* Dust on the lens, then scanlines over everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  mix-blend-mode: screen;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 91;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+  opacity: 0.55;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 40px 32px 96px;
+}
+
+/* ---- masthead ---- */
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.eyebrow .dot {
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent-dim);
+}
+
+h1 {
+  margin: 14px 0 10px;
+  font-family: var(--serif);
+  font-size: clamp(34px, 5vw, 58px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.dek {
+  margin: 0;
+  max-width: 52ch;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.spec {
+  border: 1px solid var(--rule);
+  padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(232, 222, 200, 0.02), transparent);
+}
+
+.spec h2 {
+  margin: 0 0 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.spec dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 6px 10px;
+  font-size: 11px;
+}
+
+.spec dt { color: var(--dim); }
+.spec dd { margin: 0; color: var(--muted); }
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.swatches span {
+  flex: 1;
+  height: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+/* ---- rule row ---- */
+
+.howto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  align-items: baseline;
+  padding: 14px 0 22px;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.howto b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.howto .key {
+  color: var(--accent);
+}
+
+/* ---- grid ---- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 258px;
+  padding: 14px 14px 12px;
+  background: var(--panel);
+  transition: background-color 140ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover { background: var(--panel-2); }
+  .tile:hover .num { color: var(--accent); border-color: var(--accent-dim); }
+}
+
+.tile-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  transition: color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.tile h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.tile canvas {
+  display: block;
+  width: 100%;
+  height: 168px;
+  margin: 2px 0 10px;
+  background: var(--glass);
+  border: 1px solid rgba(232, 222, 200, 0.07);
+}
+
+.tile p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.tile p b {
+  color: var(--dim);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 9.5px;
+}
+
+/* ---- footer ---- */
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  justify-content: space-between;
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.foot .accent { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .top { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .wrap { padding: 28px 18px 72px; }
+}
+
+@media (max-width: 560px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .tile { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile, .num { transition: none; }
+}
