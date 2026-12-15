@@ -84,6 +84,7 @@ export const Plot: Readonly<{
   FONT: string
   MONO: string
   isDark: () => boolean
+  isLightInk: (color: string) => boolean
   reducedMotion: () => boolean
   easeOut: (t: number) => number
   figure: (canvas: HTMLCanvasElement, options: FigureOptions) => FigureHandle
@@ -178,6 +179,7 @@ export const Plot: Readonly<{
   FONT: string
   MONO: string
   isDark: () => boolean
+  isLightInk: (color: string) => boolean
   reducedMotion: () => boolean
   easeOut: (t: number) => number
   figure: (canvas: HTMLCanvasElement, options: FigureOptions) => FigureHandle

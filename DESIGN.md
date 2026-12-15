@@ -84,6 +84,10 @@ User-stated taste for this site. User-stated taste for this site, collected via 
   Why (user's words): "commit only the cleanest final form of this webpage, and not junks unnecessary details."
   <!-- 2026-12-15 -->
 
+- **Text over coloured backgrounds uses additive light blending, never alpha/opacity mixing: `mix-blend-mode: plus-lighter` in CSS and `globalCompositeOperation = 'lighter'` on canvas (`Plot.text` / `mathText`) so glyphs add to the ground like light instead of turning muddy. Dark ink on a light fill and knockout halos stay source-over.**
+  Why (user's words): "Opacity mixes text and background colors which can look muddy. Plus-lighter adds the text color to the background, making it behave more like light."
+  <!-- 2026-12-15 -->
+
 - **One brand mark everywhere it appears (navbar wordmark, favicon, apple-touch-icon): the user-supplied orbital artwork, extracted clean for the dark UI (transparent ground, bone-white ink, no source-image watermarks, texture, or generator artifacts).**
   Why (user's words): "we can use this for logo of the webpage, website navbar and favicon"; "remove that [sparkle]… make that not stand out too much."
   <!-- 2026-12-15: "There's a logo of Gemini generated image. At the bottom right of the photo, I need you to remove that" -->

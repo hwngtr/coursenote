@@ -164,6 +164,16 @@
 
   Plot.__bounds = false;
 
+  /* Light ink over coloured ground behaves like light: glyphs are added to
+     the background (canvas equivalent of mix-blend-mode: plus-lighter)
+     instead of alpha-mixed over it, which turns muddy. Dark ink (stage on a
+     light fill) stays source-over so it cannot vanish. */
+  Plot.isLightInk = function (color) {
+    var rgb = Plot._rgb(color);
+    var luma = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+    return luma > 0.2;
+  };
+
   Plot.text = function (ctx, str, x, y, o) {
     o = o || {};
     var size = Math.max(Plot.SIZE.min, o.size || Plot.SIZE.label);
@@ -175,14 +185,17 @@
     ctx.textAlign = o.align || 'left';
     ctx.textBaseline = o.baseline || 'middle';
     /* Halo: knock a stage-coloured gutter around the glyphs before filling.
-       Labels may then sit on a curve without either becoming unreadable. */
+       Labels may then sit on a curve without either becoming unreadable.
+       The knockout stays source-over; only the fill adds light. */
     if (o.halo) {
+      ctx.globalCompositeOperation = 'source-over';
       ctx.strokeStyle = o.haloColor || Plot.COLOR.stage || '#000000';
       ctx.lineWidth = o.haloWidth || 3.5;
       ctx.lineJoin = 'round';
       ctx.miterLimit = 2;
       ctx.strokeText(str, x, y);
     }
+    ctx.globalCompositeOperation = Plot.isLightInk(ctx.fillStyle) ? 'lighter' : 'source-over';
     ctx.fillText(str, x, y);
     /* Width is only consumed by the bounds collector; skip the measure in production. */
     var width = Plot.__bounds ? ctx.measureText(str).width : 0;

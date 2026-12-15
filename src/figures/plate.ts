@@ -284,6 +284,9 @@ export const mathText = (
   const baseBaseline = y + size * 0.35
   ctx.save()
   ctx.fillStyle = color
+  /* Same rule as Plot.text: light ink over coloured ground adds light
+     (plus-lighter), dark ink stays source-over. */
+  ctx.globalCompositeOperation = Plot.isLightInk(color) ? 'lighter' : 'source-over'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   runs.forEach((run, index) => {
