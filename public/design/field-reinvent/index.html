@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Make the repulsion gain count — Elective 2 figures</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  h1, h2, h3, p, ul, figure { margin: 0; }
+  body {
+    margin: 0; background: #070809; color: #d2d4d0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; padding: 0 0 80px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+  header { padding: 44px 0 8px; }
+  .kicker { font-family: Consolas, ui-monospace, monospace; font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: rgba(210,212,208,.5); }
+  h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 500; letter-spacing: -.015em; margin: 12px 0 10px; }
+  .lede { color: rgba(210,212,208,.68); font-size: 14.5px; line-height: 1.62; max-width: 68ch; }
+  .lede b { color: #e8e6df; font-weight: 500; }
+  .what { margin-top: 14px; padding: 12px 14px; border-left: 1px solid rgba(210,212,208,.25); color: rgba(210,212,208,.6); font-size: 13px; line-height: 1.6; max-width: 72ch; }
+  .what code { font-family: Consolas, ui-monospace, monospace; font-size: 12px; color: rgba(210,212,208,.82); }
+
+  .card {
+    margin: 26px 0 0; border: 1px solid rgba(210,212,208,.16); border-radius: 4px;
+    background: #0a0c0d; overflow: hidden; position: relative;
+  }
+  .card[data-picked='true'] { border-color: rgba(126,226,184,.65); }
+  .card-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px 12px; }
+  .letter {
+    width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+    border: 1px solid rgba(210,212,208,.3); border-radius: 3px;
+    font-family: Consolas, ui-monospace, monospace; font-size: 14px; color: #d2d4d0;
+  }
+  .card[data-picked='true'] .letter { background: #7ee2b8; color: #0a0c0d; border-color: #7ee2b8; }
+  .card-name { font-size: 16px; font-weight: 600; letter-spacing: -.005em; color: #ecebe4; }
+  .card-sum { color: rgba(210,212,208,.55); font-size: 12.5px; margin-top: 2px; }
+  .card-tag { margin-left: auto; font-family: Consolas, ui-monospace, monospace; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: rgba(210,212,208,.45); white-space: nowrap; }
+  canvas { display: block; width: 100%; height: auto; background: #000; border-top: 1px solid rgba(210,212,208,.1); border-bottom: 1px solid rgba(210,212,208,.1); touch-action: pan-y; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 16px 4px; align-items: end; }
+  .ctl { flex: 1 1 220px; min-width: 180px; }
+  .ctl label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(210,212,208,.62); margin-bottom: 6px; }
+  .ctl output { font-family: Consolas, ui-monospace, monospace; font-size: 12px; letter-spacing: 0; text-transform: none; color: #ecebe4; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7ee2b8; margin: 0; height: 22px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 12px; align-items: center; }
+  .presets .plabel { font-family: Consolas, ui-monospace, monospace; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(210,212,208,.42); margin-right: 4px; }
+  .presets button {
+    font: inherit; font-size: 11.5px; height: 26px; padding: 0 9px; border-radius: 3px;
+    border: 1px solid rgba(210,212,208,.2); background: transparent; color: rgba(210,212,208,.8); cursor: pointer;
+  }
+  .presets button:hover { border-color: rgba(210,212,208,.5); color: #ecebe4; }
+  .card-body { padding: 12px 16px 16px; display: grid; gap: 10px; border-top: 1px solid rgba(210,212,208,.08); }
+  @media (min-width: 720px) { .card-body { grid-template-columns: 1.15fr 1fr auto; align-items: start; gap: 22px; } }
+  .traits { display: flex; flex-wrap: wrap; gap: 6px; }
+  .traits span {
+    font-family: Consolas, ui-monospace, monospace; font-size: 9.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: rgba(210,212,208,.62);
+    border: 1px solid rgba(210,212,208,.14); border-radius: 2px; padding: 3px 6px;
+  }
+  .note { color: rgba(210,212,208,.58); font-size: 12.5px; line-height: 1.6; }
+  .pick {
+    justify-self: start; height: 36px; padding: 0 15px; border-radius: 3px;
+    border: 1px solid rgba(210,212,208,.34); background: transparent; color: #d2d4d0;
+    font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+  .pick:hover { background: rgba(210,212,208,.09); border-color: rgba(210,212,208,.6); }
+  .pick:focus-visible, .presets button:focus-visible { outline: 2px solid #d2d4d0; outline-offset: 2px; }
+  .card[data-picked='true'] .pick { background: #7ee2b8; color: #0a0c0d; border-color: #7ee2b8; }
+
+  .foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid rgba(210,212,208,.14); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  .foot p { color: rgba(210,212,208,.58); font-size: 12.5px; line-height: 1.6; }
+  .foot strong { color: #e8e6df; font-weight: 500; }
+  .foot button { height: 34px; padding: 0 14px; border-radius: 3px; border: 1px solid rgba(210,212,208,.34); background: transparent; color: #d2d4d0; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .foot button:hover { background: rgba(210,212,208,.09); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">AMR · 06 · Planning · Potential fields</div>
+    <h1>Make the repulsion gain count</h1>
+    <p class="lede">In the live Figure 2, the Repulsion gain slider barely changes anything you can see. The arrows keep a fixed length, the shading is already saturated, and no robot ever tries to follow the field. These four directions rebuild the plate from the lecture's own equation. <b>The gain moves the path: weak repulsion cuts close, strong repulsion stalls in a pocket.</b></p>
+    <p class="what">Same room in all four: a 10 m × 10 m map, three round obstacles, one goal, one start pose. The field is the lecture's: <code>U = ½ k_a d² + ½ k_r (1/ρ − 1/ρ₀)²</code> for <code>ρ ≤ ρ₀</code>, and the follower moves along <code>F = −∇U</code>. The dashed ring around each obstacle marks <code>r + ρ₀</code>, where repulsion switches on.</p>
+  </header>
+  <div id="cards"></div>
+  <footer class="foot">
+    <p>Your pick: <strong id="picked">none yet</strong></p>
+    <button type="button" id="copy">Copy pick</button>
+    <p>Click a checkbox to mark it, then tell the agent the letter (A, B, C, or D).</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---- Palette and type (mirrors the site's Institute Black skin) ------- */
+  const C = {
+    ink: '#f1efe8',
+    muted: 'rgba(241,239,232,0.68)',
+    tick: 'rgba(241,239,232,0.58)',
+    rule: '#404040',
+    grid: '#2a2a2a',
+    system: '#34d399',
+    accent: '#7ee2b8',
+    counter: '#f87171',
+    stage: '#000000',
+  };
+  const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  const MONO = "Consolas, 'Andale Mono', ui-monospace, monospace";
+  const TAU = Math.PI * 2;
+
+  /* ---- The shared world (metres, y down like a floor plan) -------------- */
+  const ROOM = 10;
+  const GOAL = { x: 4.8, y: 2.6 };
+  const OBS = [
+    { x: 5.2, y: 5.2, r: 1.3 },
+    { x: 2.3, y: 5.6, r: 1.0 },
+    { x: 8.1, y: 4.2, r: 0.9 },
+  ];
+  const START = { x: 5.9, y: 8.4 };
+  const KA = 1;
+  const VMAX = 2.5;
+  const DT = 0.01;
+
+  /* ---- Field and follower ------------------------------------------------ */
+  function field(x, y, kr, rho0) {
+    let ax = KA * (GOAL.x - x);
+    let ay = KA * (GOAL.y - y);
+    let rx = 0;
+    let ry = 0;
+    let minRho = Infinity;
+    for (const ob of OBS) {
+      const dx = x - ob.x;
+      const dy = y - ob.y;
+      const d = Math.hypot(dx, dy);
+      const rho = d - ob.r;
+      if (rho < minRho) minRho = rho;
+      if (rho <= 0.03) return null;
+      if (rho < rho0) {
+        const m = (kr * (1 / rho - 1 / rho0)) / (rho * rho);
+        rx += (m * dx) / d;
+        ry += (m * dy) / d;
+      }
+    }
+    return { fx: ax + rx, fy: ay + ry, ax, ay, rx, ry, minRho };
+  }
+
+  function potential(x, y, kr, rho0) {
+    let u = 0.5 * KA * ((x - GOAL.x) ** 2 + (y - GOAL.y) ** 2);
+    for (const ob of OBS) {
+      const rho = Math.hypot(x - ob.x, y - ob.y) - ob.r;
+      if (rho <= 0.02) return Infinity;
+      if (rho < rho0) {
+        const t = 1 / rho - 1 / rho0;
+        u += 0.5 * kr * t * t;
+      }
+    }
+    return u;
+  }
+
+  function integrate(start, kr, rho0) {
+    let x = start.x;
+    let y = start.y;
+    const path = [{ x, y, s: 0, u: potential(x, y, kr, rho0) }];
+    const trail = [{ x, y }];
+    let minClear = Infinity;
+    let outcome = 'timeout';
+    let s = 0;
+    for (let i = 0; i < 6000; i += 1) {
+      const f = field(x, y, kr, rho0);
+      if (!f) { outcome = 'contact'; break; }
+      if (f.minRho < minClear) minClear = f.minRho;
+      const m = Math.hypot(f.fx, f.fy);
+      if (Math.hypot(GOAL.x - x, GOAL.y - y) < 0.3) { outcome = 'goal'; break; }
+      if (m < 0.015) { outcome = 'trap'; break; }
+      const sp = Math.min(VMAX, m);
+      const nx = x + (DT * f.fx * sp) / m;
+      const ny = y + (DT * f.fy * sp) / m;
+      if (nx < 0 || nx > ROOM || ny < 0 || ny > ROOM) { outcome = 'wall'; break; }
+      s += Math.hypot(nx - x, ny - y);
+      x = nx;
+      y = ny;
+      path.push({ x, y, s, u: potential(x, y, kr, rho0) });
+      const last = trail[trail.length - 1];
+      if (Math.hypot(x - last.x, y - last.y) >= 0.06) trail.push({ x, y });
+    }
+    trail.push({ x, y });
+    const end = { x, y };
+    return {
+      path, trail, end, outcome, minClear, s,
+      endField: field(x, y, kr, rho0),
+      endDist: Math.hypot(GOAL.x - x, GOAL.y - y),
+      endU: potential(x, y, kr, rho0),
+    };
+  }
+
+  /* ---- Text and lines ---------------------------------------------------- */
+  function txt(ctx, str, x, y, o = {}) {
+    const size = o.size || 12;
+    const weight = o.weight || 500;
+    ctx.save();
+    ctx.font = weight + ' ' + size + 'px ' + (o.font || SANS);
+    ctx.textAlign = o.align || 'left';
+    ctx.textBaseline = o.baseline || 'middle';
+    if (o.halo !== false) {
+      ctx.strokeStyle = C.stage;
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(str, x, y);
+    }
+    ctx.fillStyle = o.color || C.muted;
+    ctx.fillText(str, x, y);
+    const w = ctx.measureText(str).width;
+    ctx.restore();
+    return w;
+  }
+
+  function arrow(ctx, x0, y0, x1, y1, color, lw = 1.4, head = 4.5) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.8) return;
+    const hx = dx / len;
+    const hy = dy / len;
+    const hs = Math.min(head, len * 0.65);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1 - hx * hs * 0.6, y1 - hy * hs * 0.6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - hx * hs - hy * hs * 0.55, y1 - hy * hs + hx * hs * 0.55);
+    ctx.lineTo(x1 - hx * hs + hy * hs * 0.55, y1 - hy * hs - hx * hs * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function swatchLine(ctx, x, y, w, color, lw = 1.8, dash = null) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---- Map --------------------------------------------------------------- */
+  function mapOf(x0, y0, size) {
+    const s = size / ROOM;
+    return {
+      x0, y0, size, s,
+      X: (mx) => x0 + mx * s,
+      Y: (my) => y0 + my * s,
+      M: (px, py) => ({ x: (px - x0) / s, y: (py - y0) / s }),
+      has: (px, py) => px >= x0 && px <= x0 + size && py >= y0 && py <= y0 + size,
+    };
+  }
+
+  function clipMap(ctx, m) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.x0, m.y0, m.size, m.size);
+    ctx.clip();
+  }
+
+  function drawRoom(ctx, m) {
+    ctx.save();
+    ctx.strokeStyle = C.rule;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(m.x0 + 0.5, m.y0 + 0.5, m.size - 1, m.size - 1);
+    ctx.restore();
+  }
+
+  function drawObstacles(ctx, m, rho0) {
+    clipMap(ctx, m);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248,113,113,0.30)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    for (const ob of OBS) {
+      ctx.beginPath();
+      ctx.arc(m.X(ob.x), m.Y(ob.y), (ob.r + rho0) * m.s, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+    for (const ob of OBS) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(m.X(ob.x), m.Y(ob.y), ob.r * m.s, 0, TAU);
+      ctx.fillStyle = 'rgba(248,113,113,0.13)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(248,113,113,0.70)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawGoal(ctx, m) {
+    const x = m.X(GOAL.x);
+    const y = m.Y(GOAL.y);
+    ctx.save();
+    ctx.strokeStyle = C.system;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = C.system;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    txt(ctx, 'goal', x + 12, y - 11, { size: 12, weight: 600, color: C.accent });
+  }
+
+  function drawStart(ctx, m, start, label) {
+    const x = m.X(start.x);
+    const y = m.Y(start.y);
+    ctx.save();
+    ctx.strokeStyle = C.muted;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(x, y, 5.5, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    if (label) {
+      const lx = Math.min(m.x0 + m.size - 6, x + 10);
+      const ly = Math.min(m.y0 + m.size - 8, y + 15);
+      txt(ctx, label, lx, ly, { size: 11.5, weight: 500, color: C.muted });
+    }
+  }
+
+  function drawTrail(ctx, m, res) {
+    clipMap(ctx, m);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(241,239,232,0.90)';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    res.trail.forEach((p, i) => {
+      const x = m.X(p.x);
+      const y = m.Y(p.y);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* Uniform circle while moving; hollow dashed ring once settled. */
+  function drawEnd(ctx, m, res, labelText) {
+    const x = m.X(res.end.x);
+    const y = m.Y(res.end.y);
+    if (res.outcome === 'goal') {
+      ctx.save();
+      ctx.fillStyle = C.ink;
+      ctx.beginPath();
+      ctx.arc(x, y, 5.2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 1.7;
+    ctx.setLineDash([3.5, 3]);
+    ctx.beginPath();
+    ctx.arc(x, y, 9.5, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    if (labelText) {
+      const w = measure(ctx, labelText, 12, 600);
+      const lx = Math.min(m.x0 + m.size - w / 2 - 4, Math.max(m.x0 + w / 2 + 4, x));
+      const ly = Math.min(m.y0 + m.size - 8, y + 24);
+      txt(ctx, labelText, lx, ly, { size: 12, weight: 600, color: C.ink, align: 'center' });
+    }
+  }
+
+  function measure(ctx, str, size, weight, font) {
+    ctx.save();
+    ctx.font = (weight || 500) + ' ' + size + 'px ' + (font || SANS);
+    const w = ctx.measureText(str).width;
+    ctx.restore();
+    return w;
+  }
+
+  /* Force arrows centred on lattice points; length grows with |F|. */
+  function drawForces(ctx, m, kr, rho0, n, color, alpha) {
+    clipMap(ctx, m);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = 0; j < n; j += 1) {
+        const mx = ((i + 0.5) / n) * ROOM;
+        const my = ((j + 0.5) / n) * ROOM;
+        const f = field(mx, my, kr, rho0);
+        if (!f || f.minRho < 0.2) continue;
+        const mag = Math.hypot(f.fx, f.fy);
+        if (mag < 0.02) continue;
+        const len = Math.min(30, 4.2 * Math.sqrt(mag));
+        if (len < 1.6) continue;
+        const ux = f.fx / mag;
+        const uy = f.fy / mag;
+        const cx = m.X(mx);
+        const cy = m.Y(my);
+        arrow(ctx, cx - (ux * len) / 2, cy - (uy * len) / 2, cx + (ux * len) / 2, cy + (uy * len) / 2, color, 1.25, 4);
+      }
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* Marching-squares contours of U on a 10 m grid. */
+  const LEVELS = [0.3, 0.8, 1.6, 2.8, 4.5, 6.8, 9.6, 13, 17, 22, 28, 35];
+  function drawContours(ctx, m, kr, rho0) {
+    const N = 88;
+    const nodes = new Float64Array((N + 1) * (N + 1));
+    for (let j = 0; j <= N; j += 1) {
+      for (let i = 0; i <= N; i += 1) {
+        nodes[j * (N + 1) + i] = potential((i / N) * ROOM, (j / N) * ROOM, kr, rho0);
+      }
+    }
+    const step = m.size / N;
+    clipMap(ctx, m);
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let li = 0; li < LEVELS.length; li += 1) {
+      const L = LEVELS[li];
+      ctx.strokeStyle = 'rgba(52,211,153,' + (0.20 + 0.014 * li).toFixed(3) + ')';
+      ctx.beginPath();
+      for (let j = 0; j < N; j += 1) {
+        for (let i = 0; i < N; i += 1) {
+          const a = nodes[j * (N + 1) + i];
+          const b = nodes[j * (N + 1) + i + 1];
+          const c = nodes[(j + 1) * (N + 1) + i + 1];
+          const d = nodes[(j + 1) * (N + 1) + i];
+          if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || !Number.isFinite(d)) continue;
+          const lo = Math.min(a, b, c, d);
+          const hi = Math.max(a, b, c, d);
+          if (L < lo || L > hi) continue;
+          const pts = [];
+          if ((a - L) * (b - L) < 0) pts.push([i + (L - a) / (b - a), j]);
+          if ((b - L) * (c - L) < 0) pts.push([i + 1, j + (L - b) / (c - b)]);
+          if ((d - L) * (c - L) < 0) pts.push([i + (L - d) / (c - d), j + 1]);
+          if ((a - L) * (d - L) < 0) pts.push([i, j + (L - a) / (d - a)]);
+          if (pts.length === 2) {
+            ctx.moveTo(m.x0 + pts[0][0] * step, m.y0 + pts[0][1] * step);
+            ctx.lineTo(m.x0 + pts[1][0] * step, m.y0 + pts[1][1] * step);
+          } else if (pts.length === 4) {
+            ctx.moveTo(m.x0 + pts[0][0] * step, m.y0 + pts[0][1] * step);
+            ctx.lineTo(m.x0 + pts[1][0] * step, m.y0 + pts[1][1] * step);
+            ctx.moveTo(m.x0 + pts[2][0] * step, m.y0 + pts[2][1] * step);
+            ctx.lineTo(m.x0 + pts[3][0] * step, m.y0 + pts[3][1] * step);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ---- Shared panel pieces ---------------------------------------------- */
+  function claimStrip(ctx, W, readout) {
+    txt(ctx, 'The goal pulls, the obstacles push', W - 16, 20, { size: 15, weight: 600, color: C.ink, align: 'right' });
+    txt(ctx, readout, W - 16, 41, { size: 12, weight: 500, color: C.muted, align: 'right' });
+    return 58;
+  }
+
+  function statusLine(res) {
+    if (res.outcome === 'goal') return { head: 'Goal reached', color: C.system };
+    if (res.outcome === 'trap') return { head: 'Stalled at a local minimum', color: C.ink };
+    return { head: 'Outcome: ' + res.outcome, color: C.counter };
+  }
+
+  function goalSub(res) {
+    return 'path ' + res.s.toFixed(1) + ' m · closest approach ' + res.minClear.toFixed(2) + ' m';
+  }
+  function trapSub(res) {
+    return 'stops ' + res.endDist.toFixed(1) + ' m from the goal · F = ' + Math.hypot(res.endField.fx, res.endField.fy).toFixed(2);
+  }
+
+  function legendRow(ctx, x, y, kind, label) {
+    if (kind === 'contour') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(52,211,153,0.75)';
+      ctx.lineWidth = 1;
+      for (let k = 0; k < 2; k += 1) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 3 + k * 6);
+        ctx.bezierCurveTo(x + 8, y - 8 + k * 6, x + 16, y + 2 + k * 6, x + 26, y - 3 + k * 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (kind === 'heat') {
+      const cols = ['rgba(52,211,153,0.10)', 'rgba(52,211,153,0.22)', 'rgba(52,211,153,0.42)'];
+      for (let k = 0; k < 3; k += 1) {
+        ctx.fillStyle = cols[k];
+        ctx.fillRect(x + k * 9, y - 4, 9, 8);
+      }
+    } else if (kind === 'arrow') {
+      arrow(ctx, x, y, x + 24, y, 'rgba(241,239,232,0.62)', 1.4, 4.5);
+    } else if (kind === 'ring') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(x + 12, y, 8, 0.6, 5.2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (kind === 'trail') {
+      swatchLine(ctx, x, y, 24, 'rgba(241,239,232,0.9)', 2);
+      ctx.fillStyle = C.ink;
+      ctx.beginPath();
+      ctx.arc(x + 24, y, 2.6, 0, TAU);
+      ctx.fill();
+    } else if (kind === 'att') {
+      arrow(ctx, x, y, x + 24, y, C.system, 1.8, 5);
+    } else if (kind === 'rep') {
+      arrow(ctx, x, y, x + 24, y, C.counter, 1.8, 5);
+    } else if (kind === 'net') {
+      swatchLine(ctx, x, y, 24, C.ink, 2);
+    }
+    return txt(ctx, label, x + 36, y, { size: 12, weight: 500, color: C.muted, halo: false });
+  }
+
+  /* ---- Setup helpers ----------------------------------------------------- */
+  function setupCanvas(canvas, W, H) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.aspectRatio = W + ' / ' + H;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
+  function paintBase(ctx, W, H) {
+    ctx.save();
+    ctx.setTransform(ctx.getTransform());
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = C.stage;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  /* ======================================================================
+     A — Contours + runner
+     ====================================================================== */
+  function variantA(canvas) {
+    const W = 920;
+    const H = 436;
+    const ctx = setupCanvas(canvas, W, H);
+    const m = mapOf(20, 68, 336);
+    return (kr, rho0) => {
+      paintBase(ctx, W, H);
+      const res = integrate(START, kr, rho0);
+      claimStrip(ctx, W, 'repulsion gain k_r ' + kr.toFixed(2) + ' · influence ρ₀ ' + rho0.toFixed(1) + ' m');
+
+      drawRoom(ctx, m);
+      drawContours(ctx, m, kr, rho0);
+      drawForces(ctx, m, kr, rho0, 9, C.ink, 0.40);
+      drawObstacles(ctx, m, rho0);
+      drawGoal(ctx, m);
+      drawTrail(ctx, m, res);
+      drawStart(ctx, m, START, 'start');
+      drawEnd(ctx, m, res, res.outcome === 'trap' ? 'stalled · F ≈ 0' : null);
+
+      txt(ctx, '10 m', m.x0 + m.size, m.y0 + m.size + 15, { size: 11.5, weight: 500, color: C.tick, align: 'right' });
+
+      const px = 384;
+      const st = statusLine(res);
+      txt(ctx, st.head, px, 84, { size: 17, weight: 600, color: st.color, halo: false });
+      txt(ctx, res.outcome === 'trap' ? trapSub(res) : goalSub(res), px, 106, { size: 12.5, weight: 500, color: C.muted, halo: false });
+
+      let y = 146;
+      legendRow(ctx, px, y, 'contour', 'U(q) contours: a bowl at the goal, a hill at each obstacle'); y += 26;
+      legendRow(ctx, px, y, 'arrow', 'F = −∇U: arrows point downhill; length grows with force'); y += 26;
+      legendRow(ctx, px, y, 'ring', 'ρ ≤ ρ₀: repulsion acts inside the dashed ring'); y += 26;
+      legendRow(ctx, px, y, 'trail', 'gradient follower: it moves along F from the start pose'); y += 34;
+
+      txt(ctx, 'U_att = ½ k_a d²   (k_a = 1)', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 21;
+      txt(ctx, 'U_rep = ½ k_r (1/ρ − 1/ρ₀)²   for ρ ≤ ρ₀', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 30;
+
+      txt(ctx, 'Try k_r = 0.1, 0.4, then 1.4 at ρ₀ = 2.2 m.', px, y, { size: 12, weight: 500, color: C.muted, halo: false }); y += 22;
+      txt(ctx, 'Near k_r ≈ 0.9 the path bends into a pocket and stops short.', px, y, { size: 12, weight: 500, color: C.muted, halo: false });
+    };
+  }
+
+  /* ======================================================================
+     B — Balance at the stall (draggable start, force decomposition)
+     ====================================================================== */
+  function variantB(canvas) {
+    const W = 920;
+    const H = 436;
+    const ctx = setupCanvas(canvas, W, H);
+    const m = mapOf(20, 68, 336);
+    let start = { x: START.x, y: START.y };
+    let kr = 0.4;
+    let rho0 = 2.2;
+
+    const draw = () => {
+      paintBase(ctx, W, H);
+      const res = integrate(start, kr, rho0);
+      claimStrip(ctx, W, 'repulsion gain k_r ' + kr.toFixed(2) + ' · influence ρ₀ ' + rho0.toFixed(1) + ' m');
+
+      drawRoom(ctx, m);
+      drawForces(ctx, m, kr, rho0, 10, C.ink, 0.36);
+      drawObstacles(ctx, m, rho0);
+      drawGoal(ctx, m);
+      drawTrail(ctx, m, res);
+      drawStart(ctx, m, start, 'start · drag');
+      drawEnd(ctx, m, res, res.outcome === 'trap' ? 'stalled · F ≈ 0' : null);
+
+      /* Force decomposition at the rest point. */
+      const f = res.endField;
+      if (f) {
+        const ex = m.X(res.end.x);
+        const ey = m.Y(res.end.y);
+        const SC = 7;
+        const am = Math.hypot(f.ax, f.ay);
+        const rm = Math.hypot(f.rx, f.ry);
+        const la = Math.min(46, am * SC);
+        const lr = Math.min(46, rm * SC);
+        clipMap(ctx, m);
+        if (la > 2.5) arrow(ctx, ex, ey, ex + (f.ax / am) * la, ey + (f.ay / am) * la, C.system, 2.2, 6);
+        if (lr > 2.5) arrow(ctx, ex, ey, ex + (f.rx / rm) * lr, ey + (f.ry / rm) * lr, C.counter, 2.2, 6);
+        ctx.restore();
+      }
+
+      const px = 384;
+      const st = statusLine(res);
+      txt(ctx, st.head, px, 84, { size: 17, weight: 600, color: st.color, halo: false });
+      txt(ctx, res.outcome === 'trap' ? trapSub(res) : goalSub(res), px, 106, { size: 12.5, weight: 500, color: C.muted, halo: false });
+
+      const f2 = res.endField || { ax: 0, ay: 0, rx: 0, ry: 0, fx: 0, fy: 0 };
+      let y = 150;
+      const att = Math.hypot(f2.ax, f2.ay);
+      const rep = Math.hypot(f2.rx, f2.ry);
+      const net = Math.hypot(f2.fx, f2.fy);
+      legendRow(ctx, px, y, 'att', 'attraction  |F_att| = ' + att.toFixed(2)); y += 26;
+      legendRow(ctx, px, y, 'rep', 'repulsion  |F_rep| = ' + rep.toFixed(2)); y += 26;
+      legendRow(ctx, px, y, 'net', 'net  |F| = ' + net.toFixed(2) + (res.outcome === 'trap' ? '   (the two cancel)' : '')); y += 34;
+
+      txt(ctx, 'At rest, the arrows start from the settled point.', px, y, { size: 12, weight: 500, color: C.muted, halo: false }); y += 21;
+      txt(ctx, 'Drag anywhere in the room to move the start pose.', px, y, { size: 12, weight: 500, color: C.muted, halo: false }); y += 21;
+      txt(ctx, 'Each basin ends in its own pocket, or at the goal.', px, y, { size: 12, weight: 500, color: C.muted, halo: false }); y += 32;
+
+      txt(ctx, 'U_att = ½ k_a d²   (k_a = 1)', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 21;
+      txt(ctx, 'U_rep = ½ k_r (1/ρ − 1/ρ₀)²   for ρ ≤ ρ₀', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 28;
+      txt(ctx, 'Try k_r = 1.4, then drag the start to the left side.', px, y, { size: 12, weight: 500, color: C.muted, halo: false });
+    };
+
+    const setStartFromEvent = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * W;
+      const py = ((e.clientY - rect.top) / rect.height) * H;
+      if (!m.has(px, py)) return;
+      const p = m.M(px, py);
+      if (p.x < 0.25 || p.x > ROOM - 0.25 || p.y < 0.25 || p.y > ROOM - 0.25) return;
+      const f = field(p.x, p.y, kr, rho0);
+      if (!f || f.minRho < 0.08) return;
+      start = p;
+      draw();
+    };
+    let dragging = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * W;
+      const py = ((e.clientY - rect.top) / rect.height) * H;
+      if (!m.has(px, py)) return;
+      dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      setStartFromEvent(e);
+    });
+    canvas.addEventListener('pointermove', (e) => { if (dragging) setStartFromEvent(e); });
+    const stop = () => { dragging = false; };
+    canvas.addEventListener('pointerup', stop);
+    canvas.addEventListener('pointercancel', stop);
+
+    return {
+      paint(nextKr, nextRho0) { kr = nextKr; rho0 = nextRho0; start = { x: START.x, y: START.y }; draw(); },
+      update(nextKr, nextRho0) { kr = nextKr; rho0 = nextRho0; draw(); },
+      reset() { start = { x: START.x, y: START.y }; draw(); },
+    };
+  }
+
+  /* ======================================================================
+     C — The hill and the pocket (map + energy profile along the path)
+     ====================================================================== */
+  function variantC(canvas) {
+    const W = 920;
+    const H = 436;
+    const ctx = setupCanvas(canvas, W, H);
+    const m = mapOf(22, 76, 300);
+    return (kr, rho0) => {
+      paintBase(ctx, W, H);
+      const res = integrate(START, kr, rho0);
+      claimStrip(ctx, W, 'repulsion gain k_r ' + kr.toFixed(2) + ' · influence ρ₀ ' + rho0.toFixed(1) + ' m');
+
+      drawRoom(ctx, m);
+      drawObstacles(ctx, m, rho0);
+      drawGoal(ctx, m);
+      drawTrail(ctx, m, res);
+      drawStart(ctx, m, START, 'start');
+      drawEnd(ctx, m, res, res.outcome === 'trap' ? 'stalled' : null);
+
+      txt(ctx, 'U = ½ k_a d² + ½ k_r (1/ρ − 1/ρ₀)²', m.x0, m.y0 + m.size + 26, { size: 11.5, weight: 500, color: C.muted, font: MONO, halo: false });
+
+      /* Profile chart: U against distance along the follower's own path. */
+      const L = 376;
+      const R = 892;
+      const T = 92;
+      const B = 296;
+      const xMax = 8;
+      const yMax = 20;
+      const X = (s) => L + (Math.min(s, xMax) / xMax) * (R - L);
+      const Y = (u) => B - (Math.max(0, Math.min(yMax, u)) / yMax) * (B - T);
+
+      ctx.save();
+      ctx.strokeStyle = C.rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(L + 0.5, T - 6);
+      ctx.lineTo(L + 0.5, B + 0.5);
+      ctx.lineTo(R, B + 0.5);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      for (let u = 5; u <= 15; u += 5) {
+        ctx.beginPath();
+        ctx.moveTo(L + 1, Math.round(Y(u)) + 0.5);
+        ctx.lineTo(R, Math.round(Y(u)) + 0.5);
+        ctx.stroke();
+      }
+      for (let s = 2; s <= 6; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(Math.round(X(s)) + 0.5, T - 4);
+        ctx.lineTo(Math.round(X(s)) + 0.5, B);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (let u = 0; u <= 20; u += 5) {
+        txt(ctx, String(u), L - 8, Y(u), { size: 11.5, weight: 500, color: C.tick, align: 'right', halo: false });
+      }
+      for (let s = 0; s <= 8; s += 2) {
+        txt(ctx, String(s), X(s), B + 14, { size: 11.5, weight: 500, color: C.tick, align: 'center', halo: false });
+      }
+      txt(ctx, 'U(q)', L, T - 18, { size: 12, weight: 600, color: C.muted, halo: false });
+      txt(ctx, 'distance along the path (m)', R, B + 30, { size: 11.5, weight: 500, color: C.tick, align: 'right', halo: false });
+
+      /* Curve. */
+      ctx.save();
+      ctx.strokeStyle = C.system;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      res.path.forEach((p, i) => {
+        const px = X(p.s);
+        const py = Y(Number.isFinite(p.u) ? p.u : yMax);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      /* End point and its level. */
+      const ex = X(res.s);
+      const ey = Y(res.endU);
+      if (res.outcome === 'trap') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(248,113,113,0.65)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(L + 1, ey);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.fillStyle = C.ink;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 4.2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      const tag = res.outcome === 'trap'
+        ? 'pocket floor: U = ' + res.endU.toFixed(1) + ', not 0'
+        : 'U = 0 · goal reached';
+      const tagW = measure(ctx, tag, 12, 600);
+      let tx = ex + 10;
+      let align = 'left';
+      if (tx + tagW > R - 2) { tx = ex - 8; align = 'right'; }
+      const ty = Math.max(T + 12, ey - 16);
+      txt(ctx, tag, tx, ty, { size: 12, weight: 600, color: C.ink, align });
+
+      const px = 376;
+      const st = statusLine(res);
+      txt(ctx, st.head, px, 348, { size: 17, weight: 600, color: st.color, halo: false });
+      txt(ctx, res.outcome === 'trap' ? trapSub(res) : goalSub(res), px, 370, { size: 12.5, weight: 500, color: C.muted, halo: false });
+      txt(ctx, 'The follower only moves downhill. A pocket is a valley floor above zero.', px, 396, { size: 12, weight: 500, color: C.muted, halo: false });
+    };
+  }
+
+  /* ======================================================================
+     D — Fixed classic (smooth heat + scaled arrows + runner)
+     ====================================================================== */
+  function variantD(canvas) {
+    const W = 920;
+    const H = 436;
+    const ctx = setupCanvas(canvas, W, H);
+    const m = mapOf(20, 68, 336);
+    const heat = document.createElement('canvas');
+    const HN = 84;
+    heat.width = HN;
+    heat.height = HN;
+    const hctx = heat.getContext('2d');
+    const img = hctx.createImageData(HN, HN);
+
+    return (kr, rho0) => {
+      paintBase(ctx, W, H);
+      const res = integrate(START, kr, rho0);
+      claimStrip(ctx, W, 'repulsion gain k_r ' + kr.toFixed(2) + ' · influence ρ₀ ' + rho0.toFixed(1) + ' m');
+
+      /* Shading: smooth, normalised ramp (dark at the goal, bright on hills). */
+      const data = img.data;
+      for (let j = 0; j < HN; j += 1) {
+        for (let i = 0; i < HN; i += 1) {
+          const x = ((i + 0.5) / HN) * ROOM;
+          const y = ((j + 0.5) / HN) * ROOM;
+          const u = potential(x, y, kr, rho0);
+          let a = 0;
+          if (Number.isFinite(u)) a = 0.42 * (1 - 1 / (1 + u / 4.5));
+          const k = (j * HN + i) * 4;
+          data[k] = 52;
+          data[k + 1] = 211;
+          data[k + 2] = 153;
+          data[k + 3] = Math.round(a * 255);
+        }
+      }
+      hctx.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(heat, m.x0, m.y0, m.size, m.size);
+      ctx.restore();
+
+      drawRoom(ctx, m);
+      drawForces(ctx, m, kr, rho0, 10, C.ink, 0.62);
+      drawObstacles(ctx, m, rho0);
+      drawGoal(ctx, m);
+      drawTrail(ctx, m, res);
+      drawStart(ctx, m, START, 'start');
+      drawEnd(ctx, m, res, res.outcome === 'trap' ? 'stalled · F ≈ 0' : null);
+      txt(ctx, '10 m', m.x0 + m.size, m.y0 + m.size + 15, { size: 11.5, weight: 500, color: C.tick, align: 'right' });
+
+      const px = 384;
+      const st = statusLine(res);
+      txt(ctx, st.head, px, 84, { size: 17, weight: 600, color: st.color, halo: false });
+      txt(ctx, res.outcome === 'trap' ? trapSub(res) : goalSub(res), px, 106, { size: 12.5, weight: 500, color: C.muted, halo: false });
+
+      let y = 146;
+      legendRow(ctx, px, y, 'heat', 'U(q) shading: dark at the goal, bright on the hills'); y += 26;
+      legendRow(ctx, px, y, 'arrow', 'F = −∇U: arrows point downhill; length grows with force'); y += 26;
+      legendRow(ctx, px, y, 'ring', 'ρ ≤ ρ₀: repulsion acts inside the dashed ring'); y += 26;
+      legendRow(ctx, px, y, 'trail', 'gradient follower: it moves along F from the start pose'); y += 34;
+
+      txt(ctx, 'U_att = ½ k_a d²   (k_a = 1)', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 21;
+      txt(ctx, 'U_rep = ½ k_r (1/ρ − 1/ρ₀)²   for ρ ≤ ρ₀', px, y, { size: 12, weight: 500, color: C.muted, font: MONO, halo: false }); y += 30;
+
+      txt(ctx, 'Try k_r = 0.1, 0.4, then 1.4 at ρ₀ = 2.2 m.', px, y, { size: 12, weight: 500, color: C.muted, halo: false }); y += 22;
+      txt(ctx, 'Same field as A, drawn as shading instead of contours.', px, y, { size: 12, weight: 500, color: C.muted, halo: false });
+    };
+  }
+
+  /* ======================================================================
+     Cards
+     ====================================================================== */
+  const VARIANTS = [
+    {
+      letter: 'A',
+      name: 'Contours + runner',
+      tag: 'contour map',
+      summary: 'The potential as thin emerald isolines, force arrows scaled by magnitude, and a follower that walks down the gradient until it reaches the goal or a pocket.',
+      make: variantA,
+      traits: ['contour lines of U', 'length-scaled force arrows', 'gradient follower trail', 'stall ring + label'],
+      note: 'The cleanest map reading. Contours bend as the gain rises, and a closed basin appears around the stall point once the follower stops short.',
+    },
+    {
+      letter: 'B',
+      name: 'Balance at the stall',
+      tag: 'force decomposition',
+      summary: 'Drag the start anywhere in the room. At the rest point, the attraction arrow and the repulsion arrow are drawn head to head with their magnitudes.',
+      make: variantB,
+      traits: ['draggable start pose', 'component arrows + values', 'one basin per pocket', 'sparse force lattice'],
+      note: 'The direct answer to "why does it stop": the green and red arrows are equal and opposite at the trap. Dragging the start shows that each basin ends in its own pocket.',
+    },
+    {
+      letter: 'C',
+      name: 'The hill and the pocket',
+      tag: 'energy profile',
+      summary: 'The map shows the path. A chart beside it plots U along that path, so the stall is a curve that bottoms out above zero.',
+      make: variantC,
+      traits: ['map + profile chart', 'U along the travelled path', 'pocket floor line', 'no force lattice'],
+      note: 'The explanatory reading: downhill travel can end on a valley floor that is not the goal. The gain lifts or lowers that floor.',
+    },
+    {
+      letter: 'D',
+      name: 'Fixed classic',
+      tag: 'heat + arrows',
+      summary: 'The existing plate, repaired: smooth legible shading, arrows whose length shows force, a follower trail, and an influence-radius control.',
+      make: variantD,
+      traits: ['shaded potential', 'length-scaled force arrows', 'gradient follower trail', 'keeps the current look'],
+      note: 'Closest to the live figure. Keeps the shaded field while making the gain, the threshold, and the trap all visible.',
+    },
+  ];
+
+  const cardsEl = document.getElementById('cards');
+  const pickedEl = document.getElementById('picked');
+  const STORE = 'field-reinvent-pick';
+
+  function renderCard(v, idx) {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.dataset.variant = v.letter;
+    card.innerHTML =
+      '<div class="card-head">' +
+        '<span class="letter">' + v.letter + '</span>' +
+        '<div><div class="card-name">' + v.name + '</div><div class="card-sum">' + v.summary + '</div></div>' +
+        '<span class="card-tag">' + v.tag + '</span>' +
+      '</div>' +
+      '<canvas aria-label="' + v.name + ' variant of the potential field figure"></canvas>' +
+      '<div class="controls">' +
+        '<div class="ctl"><label for="kr-' + v.letter + '">Repulsion gain k_r <output id="kro-' + v.letter + '">0.40</output></label>' +
+          '<input id="kr-' + v.letter + '" data-role="kr" type="range" min="0.05" max="3" step="0.05" value="0.4"></div>' +
+        '<div class="ctl"><label for="rho-' + v.letter + '">Influence radius ρ₀ <output id="rhoo-' + v.letter + '">2.2 m</output></label>' +
+          '<input id="rho-' + v.letter + '" data-role="rho" type="range" min="1" max="3.2" step="0.1" value="2.2"></div>' +
+      '</div>' +
+      '<div class="presets">' +
+        '<span class="plabel">Frames</span>' +
+        '<button type="button" data-kr="0.1">1 · weak 0.10</button>' +
+        '<button type="button" data-kr="0.4">2 · balanced 0.40</button>' +
+        '<button type="button" data-kr="1.4">3 · strong 1.40</button>' +
+      '</div>' +
+      '<div class="card-body">' +
+        '<div class="traits">' + v.traits.map((t) => '<span>' + t + '</span>').join('') + '</div>' +
+        '<p class="note">' + v.note + '</p>' +
+        '<button class="pick" type="button">Pick ' + v.letter + '</button>' +
+      '</div>';
+    cardsEl.appendChild(card);
+
+    const canvas = card.querySelector('canvas');
+    const krInput = card.querySelector('[data-role="kr"]');
+    const rhoInput = card.querySelector('[data-role="rho"]');
+    const krOut = card.querySelector('#kro-' + v.letter);
+    const rhoOut = card.querySelector('#rhoo-' + v.letter);
+    const instance = v.make(canvas);
+    let kr = 0.4;
+    let rho0 = 2.2;
+
+    const sync = (resetStart) => {
+      krOut.textContent = kr.toFixed(2);
+      rhoOut.textContent = rho0.toFixed(1) + ' m';
+      if (typeof instance === 'function') instance(kr, rho0);
+      else if (resetStart) instance.paint(kr, rho0);
+      else instance.update(kr, rho0);
+    };
+    const paint = () => {
+      krOut.textContent = kr.toFixed(2);
+      rhoOut.textContent = rho0.toFixed(1) + ' m';
+      if (typeof instance === 'function') instance(kr, rho0);
+      else instance.update(kr, rho0);
+    };
+    krInput.addEventListener('input', () => { kr = Number(krInput.value); paint(); });
+    rhoInput.addEventListener('input', () => { rho0 = Number(rhoInput.value); paint(); });
+    card.querySelectorAll('.presets button').forEach((b) => {
+      b.addEventListener('click', () => {
+        kr = Number(b.dataset.kr);
+        rho0 = 2.2;
+        krInput.value = String(kr);
+        rhoInput.value = String(rho0);
+        sync(true);
+      });
+    });
+    card.querySelector('.pick').addEventListener('click', () => pick(v.letter));
+    sync(true);
+  }
+
+  function pick(letter) {
+    document.querySelectorAll('.card').forEach((c) => {
+      c.dataset.picked = String(c.dataset.variant === letter);
+      const b = c.querySelector('.pick');
+      if (b) b.textContent = c.dataset.variant === letter ? 'Picked ' + letter : 'Pick ' + c.dataset.variant;
+    });
+    const v = VARIANTS.find((x) => x.letter === letter);
+    pickedEl.textContent = letter + ' — ' + (v ? v.name : '');
+    try { localStorage.setItem(STORE, letter); } catch (e) {}
+  }
+
+  VARIANTS.forEach(renderCard);
+  let saved = null;
+  try { saved = localStorage.getItem(STORE); } catch (e) {}
+  if (saved && VARIANTS.some((v) => v.letter === saved)) pick(saved);
+
+  document.getElementById('copy').addEventListener('click', async (e) => {
+    const letter = pickedEl.textContent.startsWith('none') ? 'no pick yet' : pickedEl.textContent;
+    const text = 'Field figure pick: ' + letter;
+    try {
+      await navigator.clipboard.writeText(text);
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy pick'; }, 1400);
+    } catch (err) {
+      e.target.textContent = text;
+    }
+  });
+})();
+</script>
+</body>
+</html>

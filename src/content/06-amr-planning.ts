@@ -107,9 +107,9 @@ export const amrPlanning: Article = {
         Block.Figure({
           figureId: 'amr06-potential-field',
           description:
-            'A potential over a small room: a quadratic bowl at the goal and inverse-distance hills around three obstacles. The gain slider changes how far the repulsion reaches, and the frames step from weak to strong.',
+            'A 10 m square room with a quadratic goal bowl and three obstacles. Repulsion acts only inside the influence radius ρ₀, and the gain sets its strength. The frames step from weak to strong. The chart plots the potential along the path of a gradient follower, so a pocket appears as a floor above zero.',
           caption:
-            '**Figure 2 · Attraction and repulsion are one surface.** The shading is the potential, not a guarantee of reachability. Weak repulsion lets the robot cut corners. Strong repulsion merges the hills into pockets where the gradient can vanish before the goal [^s32]. The field is cheap to evaluate and expensive to trust.',
+            '**Figure 2 · Attraction and repulsion are one surface.** The map traces a follower along the negative gradient, and the chart plots the potential along that path. Weak repulsion lets the robot cut close to the pillar. Strong repulsion opens a pocket where the curve bottoms out above zero, so the follower stalls before the goal [^s32]. The field is cheap to evaluate and expensive to trust.',
           band: 'outset',
           radiusOntology: 'container',
         }),

@@ -10,7 +10,7 @@
 
 import { Plot } from './kernel'
 import type { Projection } from './kernel'
-import { arrow, box, hline, sans } from './plate'
+import { box, hline, sans } from './plate'
 import type { FigureCanvas, FigureControl, FigureFrame, FigureParams, FigureSpec } from './types'
 
 type Palette = 'system' | 'counter' | 'accent' | 'reference' | 'muted'
@@ -467,102 +467,6 @@ export const particleFigure = (o: {
     g.ctx.stroke()
     g.ctx.restore()
     sans(g, 'estimate', cx + 10, cy - 10, 'left', Plot.COLOR.ink, Plot.SIZE.tick, 600, true)
-  },
-})
-
-/* ---------------------------------------------------------------------------
-   Potential field
---------------------------------------------------------------------------- */
-
-export const fieldFigure = (o: {
-  id: string
-  title: string
-  summary: string
-  goal: Readonly<{ x: number; y: number }>
-  obstacles: ReadonlyArray<Readonly<{ x: number; y: number; r: number }>>
-  gain: FigureControl & { kind: 'Slider' }
-  frames?: ReadonlyArray<FigureFrame>
-  height?: (w: number) => number
-}): FigureSpec => ({
-  id: o.id,
-  title: o.title,
-  summary: o.summary,
-  controls: [o.gain],
-  frames: o.frames,
-  height: o.height ?? ((w) => (w < 560 ? 300 : 330)),
-  draw: (g, params) => {
-    const k = num(params, o.gain.id, o.gain.value)
-    const top = claim(g, o.title, o.title, `repulsion × ${k.toFixed(1)}`, `× ${k.toFixed(1)}`)
-    const pad = 16
-    const w = g.w - pad * 2
-    const h = g.h - top - 30
-    const ox = pad
-    const oy = top + 6
-    const px = (u: number): number => ox + u * w
-    const py = (v: number): number => oy + v * h
-
-    const potential = (u: number, v: number): number => {
-      const dx = u - o.goal.x
-      const dy = v - o.goal.y
-      let p = 0.5 * (dx * dx + dy * dy)
-      for (const ob of o.obstacles) {
-        const d = Math.hypot(u - ob.x, v - ob.y)
-        if (d < ob.r + 0.1) p += k * 0.08 / Math.max(0.01, d - ob.r)
-      }
-      return p
-    }
-
-    const cols = 34
-    const rows = 22
-    for (let i = 0; i < cols; i += 1) {
-      for (let j = 0; j < rows; j += 1) {
-        const u = i / cols
-        const v = j / rows
-        const p = potential(u, v)
-        const tint = 1 - Math.min(1, Math.log1p(p) / 4)
-        g.ctx.save()
-        g.ctx.fillStyle = Plot.tint(Plot.COLOR.system, 0.5, 0.03 + tint * 0.09)
-        g.ctx.fillRect(px(u), py(v), w / cols + 1, h / rows + 1)
-        g.ctx.restore()
-      }
-    }
-
-    /* Gradient arrows: the field is a vector, not a colour wash. */
-    for (let i = 1; i < 9; i += 1) {
-      for (let j = 1; j < 6; j += 1) {
-        const u = i / 9
-        const v = j / 6
-        const e = 0.01
-        const du = potential(Math.min(1, u + e), v) - potential(Math.max(0, u - e), v)
-        const dv = potential(u, Math.min(1, v + e)) - potential(u, Math.max(0, v - e))
-        const len = Math.hypot(du, dv)
-        if (len < 1e-6) continue
-        const step = 12
-        const x0 = px(u)
-        const y0 = py(v)
-        arrow(g, x0, y0, x0 - (du / len) * step, y0 - (dv / len) * step, Plot.tint(Plot.COLOR.ink, 0.5, 0.55))
-      }
-    }
-
-    for (const ob of o.obstacles) {
-      g.ctx.save()
-      g.ctx.fillStyle = Plot.tint(Plot.COLOR.counter, 0.3, 0.4)
-      g.ctx.beginPath()
-      g.ctx.arc(px(ob.x), py(ob.y), (ob.r / 1) * Math.min(w, h), 0, Math.PI * 2)
-      g.ctx.fill()
-      g.ctx.restore()
-    }
-
-    g.ctx.save()
-    g.ctx.strokeStyle = Plot.COLOR.signal
-    g.ctx.lineWidth = Plot.LINE.data
-    g.ctx.beginPath()
-    g.ctx.arc(px(o.goal.x), py(o.goal.y), 6, 0, Math.PI * 2)
-    g.ctx.stroke()
-    g.ctx.restore()
-    sans(g, 'goal', px(o.goal.x) + 10, py(o.goal.y) + 4, 'left', Plot.COLOR.signal, Plot.SIZE.tick, 600, true)
-
-    box(g, ox, oy, w, h, Plot.COLOR.rule)
   },
 })
 

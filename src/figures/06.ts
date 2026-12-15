@@ -2,9 +2,9 @@
    the velocity window a local controller may actually use. */
 
 import { Plot } from './kernel'
-import { box, mono, sans } from './plate'
-import { fieldFigure, figureClaim, numParam } from './archetypes'
-import type { FigureSpec } from './types'
+import { box, mathText, mono, sans } from './plate'
+import { figureClaim, numParam } from './archetypes'
+import type { FigureCanvas, FigureSpec } from './types'
 
 const TAU = Math.PI * 2
 
@@ -254,28 +254,508 @@ const wavefront: FigureSpec = {
 }
 
 /* ---------------------------------------------------------------------------
-   Potential field — attraction, repulsion, and the pocket between them
+   Potential field — the goal pulls, the obstacles push, and the pocket
+
+   The field is the lecture's: U = ½ k_a d² + U_rep, with
+   U_rep = ½ k_r (1/ρ − 1/ρ₀)² for ρ ≤ ρ₀ and 0 outside. A gradient follower
+   walks along F = −∇U from a fixed start. The map shows the room and the
+   trail; the chart plots U along that path, so a local minimum is a valley
+   floor above zero. Slider ranges are swept in tools/bounds-sweep.mjs.
 --------------------------------------------------------------------------- */
 
-const potentialField = fieldFigure({
+const FIELD_ROOM = 10
+const FIELD_GOAL = { x: 4.8, y: 2.6 }
+const FIELD_OBS = [
+  { x: 5.2, y: 5.2, r: 1.3 },
+  { x: 2.3, y: 5.6, r: 1.0 },
+  { x: 8.1, y: 4.2, r: 0.9 },
+] as const
+const FIELD_START = { x: 5.9, y: 8.4 }
+const FIELD_KA = 1
+const FIELD_VMAX = 2.5
+const FIELD_DT = 0.01
+const FIELD_WIDE_MIN = 640
+
+type FieldPoint = Readonly<{ x: number; y: number }>
+type FieldSample = Readonly<{ fx: number; fy: number; minRho: number }>
+
+const fieldAt = (x: number, y: number, kr: number, rho0: number): FieldSample | null => {
+  let fx = FIELD_KA * (FIELD_GOAL.x - x)
+  let fy = FIELD_KA * (FIELD_GOAL.y - y)
+  let minRho = Infinity
+  for (const ob of FIELD_OBS) {
+    const dx = x - ob.x
+    const dy = y - ob.y
+    const d = Math.hypot(dx, dy)
+    const rho = d - ob.r
+    if (rho < minRho) minRho = rho
+    if (rho <= 0.03) return null
+    if (rho < rho0) {
+      const m = (kr * (1 / rho - 1 / rho0)) / (rho * rho)
+      fx += (m * dx) / d
+      fy += (m * dy) / d
+    }
+  }
+  return { fx, fy, minRho }
+}
+
+const potentialAt = (x: number, y: number, kr: number, rho0: number): number => {
+  let u = 0.5 * FIELD_KA * ((x - FIELD_GOAL.x) ** 2 + (y - FIELD_GOAL.y) ** 2)
+  for (const ob of FIELD_OBS) {
+    const rho = Math.hypot(x - ob.x, y - ob.y) - ob.r
+    if (rho <= 0.02) return Infinity
+    if (rho < rho0) {
+      const t = 1 / rho - 1 / rho0
+      u += 0.5 * kr * t * t
+    }
+  }
+  return u
+}
+
+type FollowerRun = Readonly<{
+  path: ReadonlyArray<Readonly<{ x: number; y: number; s: number; u: number }>>
+  trail: ReadonlyArray<FieldPoint>
+  end: FieldPoint
+  outcome: 'goal' | 'trap' | 'contact' | 'wall' | 'timeout'
+  minClear: number
+  s: number
+  endDist: number
+  endForce: number
+  endU: number
+}>
+
+const followField = (kr: number, rho0: number): FollowerRun => {
+  let x = FIELD_START.x
+  let y = FIELD_START.y
+  const path: Array<{ x: number; y: number; s: number; u: number }> = [
+    { x, y, s: 0, u: potentialAt(x, y, kr, rho0) },
+  ]
+  const trail: Array<FieldPoint> = [{ x, y }]
+  let minClear = Infinity
+  let outcome: FollowerRun['outcome'] = 'timeout'
+  let s = 0
+  for (let i = 0; i < 6000; i += 1) {
+    const f = fieldAt(x, y, kr, rho0)
+    if (!f) {
+      outcome = 'contact'
+      break
+    }
+    if (f.minRho < minClear) minClear = f.minRho
+    const m = Math.hypot(f.fx, f.fy)
+    if (Math.hypot(FIELD_GOAL.x - x, FIELD_GOAL.y - y) < 0.3) {
+      outcome = 'goal'
+      break
+    }
+    if (m < 0.015) {
+      outcome = 'trap'
+      break
+    }
+    const sp = Math.min(FIELD_VMAX, m)
+    const nx = x + (FIELD_DT * f.fx * sp) / m
+    const ny = y + (FIELD_DT * f.fy * sp) / m
+    if (nx < 0 || nx > FIELD_ROOM || ny < 0 || ny > FIELD_ROOM) {
+      outcome = 'wall'
+      break
+    }
+    s += Math.hypot(nx - x, ny - y)
+    x = nx
+    y = ny
+    path.push({ x, y, s, u: potentialAt(x, y, kr, rho0) })
+    const last = trail[trail.length - 1]!
+    if (Math.hypot(x - last.x, y - last.y) >= 0.06) trail.push({ x, y })
+  }
+  trail.push({ x, y })
+  const endF = fieldAt(x, y, kr, rho0)
+  return {
+    path,
+    trail,
+    end: { x, y },
+    outcome,
+    minClear,
+    s,
+    endDist: Math.hypot(FIELD_GOAL.x - x, FIELD_GOAL.y - y),
+    endForce: endF ? Math.hypot(endF.fx, endF.fy) : 0,
+    endU: potentialAt(x, y, kr, rho0),
+  }
+}
+
+const drawFieldMap = (
+  g: FigureCanvas,
+  run: FollowerRun,
+  bx: number,
+  by: number,
+  size: number,
+  rho0: number,
+): void => {
+  const ctx = g.ctx
+  const X = (mx: number): number => bx + (mx / FIELD_ROOM) * size
+  const Y = (my: number): number => by + (my / FIELD_ROOM) * size
+  const unit = size / FIELD_ROOM
+
+  /* Influence rings and the follower trail stay inside the room box. */
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(bx, by, size, size)
+  ctx.clip()
+  ctx.strokeStyle = Plot.tint(Plot.COLOR.counter, 0.3, 0.34)
+  ctx.lineWidth = Plot.LINE.hair
+  ctx.setLineDash([3, 4])
+  for (const ob of FIELD_OBS) {
+    ctx.beginPath()
+    ctx.arc(X(ob.x), Y(ob.y), (ob.r + rho0) * unit, 0, TAU)
+    ctx.stroke()
+  }
+  ctx.setLineDash([])
+  ctx.strokeStyle = Plot.tint(Plot.COLOR.ink, 0.6, 0.92)
+  ctx.lineWidth = Plot.LINE.data
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  run.trail.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(X(p.x), Y(p.y))
+    else ctx.lineTo(X(p.x), Y(p.y))
+  })
+  ctx.stroke()
+  ctx.restore()
+
+  for (const ob of FIELD_OBS) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(X(ob.x), Y(ob.y), ob.r * unit, 0, TAU)
+    ctx.fillStyle = Plot.tint(Plot.COLOR.counter, 0.25, 0.14)
+    ctx.fill()
+    ctx.strokeStyle = Plot.tint(Plot.COLOR.counter, 0.5, 0.7)
+    ctx.lineWidth = 1.25
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  box(g, bx, by, size, size, Plot.COLOR.rule)
+
+  /* Goal: ring and dot. */
+  const gx = X(FIELD_GOAL.x)
+  const gy = Y(FIELD_GOAL.y)
+  ctx.save()
+  ctx.strokeStyle = Plot.COLOR.system
+  ctx.lineWidth = Plot.LINE.data
+  ctx.beginPath()
+  ctx.arc(gx, gy, 6.5, 0, TAU)
+  ctx.stroke()
+  ctx.fillStyle = Plot.COLOR.system
+  ctx.beginPath()
+  ctx.arc(gx, gy, 2.2, 0, TAU)
+  ctx.fill()
+  ctx.restore()
+  const goalW = Plot.measure(ctx, 'goal', Plot.SIZE.tick, 600)
+  sans(
+    g,
+    'goal',
+    Math.min(bx + size - goalW - 4, gx + 11),
+    Math.max(by + 12, gy - 12),
+    'left',
+    Plot.COLOR.accent,
+    Plot.SIZE.tick,
+    600,
+    true,
+  )
+
+  /* Start pose: hollow circle. */
+  const sx = X(FIELD_START.x)
+  const sy = Y(FIELD_START.y)
+  ctx.save()
+  ctx.strokeStyle = Plot.COLOR.muted
+  ctx.lineWidth = Plot.LINE.guide
+  ctx.beginPath()
+  ctx.arc(sx, sy, 5, 0, TAU)
+  ctx.stroke()
+  ctx.restore()
+  const startW = Plot.measure(ctx, 'start', Plot.SIZE.tick, 500)
+  sans(
+    g,
+    'start',
+    Math.min(bx + size - startW - 4, sx + 9),
+    Math.min(by + size - 10, sy + 15),
+    'left',
+    Plot.COLOR.muted,
+    Plot.SIZE.tick,
+    500,
+    true,
+  )
+
+  /* Rest pose: uniform circle at the goal, hollow dashed ring in a pocket. */
+  const ex = X(run.end.x)
+  const ey = Y(run.end.y)
+  if (run.outcome === 'goal') {
+    ctx.save()
+    ctx.fillStyle = Plot.COLOR.ink
+    ctx.beginPath()
+    ctx.arc(ex, ey, 5, 0, TAU)
+    ctx.fill()
+    ctx.restore()
+  } else if (run.outcome === 'trap') {
+    ctx.save()
+    ctx.strokeStyle = Plot.COLOR.ink
+    ctx.lineWidth = 1.7
+    ctx.setLineDash([3.5, 3])
+    ctx.beginPath()
+    ctx.arc(ex, ey, 9.5, 0, TAU)
+    ctx.stroke()
+    ctx.restore()
+    const w = Plot.measure(ctx, 'stalled', Plot.SIZE.tick, 600)
+    const lx = Math.min(bx + size - w / 2 - 4, Math.max(bx + w / 2 + 4, ex + 8))
+    const ly = Math.min(by + size - 8, ey + 24)
+    sans(g, 'stalled', lx, ly, 'center', Plot.COLOR.ink, Plot.SIZE.tick, 600, true)
+  }
+}
+
+const drawFieldProfile = (
+  g: FigureCanvas,
+  run: FollowerRun,
+  L: number,
+  R: number,
+  T: number,
+  B: number,
+): void => {
+  const ctx = g.ctx
+  const xMax = 8
+  const yMax = 20
+  const X = (s: number): number => L + (Math.min(s, xMax) / xMax) * (R - L)
+  const Y = (u: number): number => B - (Math.max(0, Math.min(yMax, u)) / yMax) * (B - T)
+  const tall = B - T >= 160
+  const yTicks = tall ? [0, 5, 10, 15, 20] : [0, 10, 20]
+
+  ctx.save()
+  ctx.strokeStyle = Plot.COLOR.grid
+  ctx.lineWidth = Plot.LINE.contour
+  for (const u of yTicks) {
+    if (u === 0) continue
+    const py = Math.round(Y(u)) + 0.5
+    ctx.beginPath()
+    ctx.moveTo(L + 1, py)
+    ctx.lineTo(R, py)
+    ctx.stroke()
+  }
+  for (const s of [2, 4, 6]) {
+    const px = Math.round(X(s)) + 0.5
+    ctx.beginPath()
+    ctx.moveTo(px, T - 4)
+    ctx.lineTo(px, B)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  ctx.save()
+  ctx.strokeStyle = Plot.COLOR.rule
+  ctx.lineWidth = Plot.LINE.hair
+  ctx.beginPath()
+  ctx.moveTo(Math.round(L) + 0.5, T - 8)
+  ctx.lineTo(Math.round(L) + 0.5, Math.round(B) + 0.5)
+  ctx.lineTo(R, Math.round(B) + 0.5)
+  ctx.stroke()
+  ctx.restore()
+
+  for (const u of yTicks) {
+    sans(g, String(u), L - 8, Y(u), 'right', Plot.COLOR.tick, Plot.SIZE.tick, 500)
+  }
+  for (const s of [0, 2, 4, 6, 8]) {
+    sans(g, String(s), X(s), B + 14, 'center', Plot.COLOR.tick, Plot.SIZE.tick, 500)
+  }
+  sans(g, 'U(q)', L, T - 20, 'left', Plot.COLOR.muted, Plot.SIZE.tick, 600)
+  sans(g, 'distance along the path (m)', R, B + 31, 'right', Plot.COLOR.muted, Plot.SIZE.tick, 500)
+
+  /* Potential along the follower's path, clipped to the plot box. */
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(L + 0.5, T - 6, R - L - 0.5, B - T + 8)
+  ctx.clip()
+  ctx.strokeStyle = Plot.COLOR.system
+  ctx.lineWidth = Plot.LINE.data
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  run.path.forEach((p, i) => {
+    const px = X(p.s)
+    const py = Y(Number.isFinite(p.u) ? p.u : yMax)
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
+  })
+  ctx.stroke()
+  ctx.restore()
+
+  /* Rest point and, for a pocket, the floor it bottoms out on. */
+  const ex = X(run.s)
+  const ey = Y(run.endU)
+  if (run.outcome === 'trap') {
+    ctx.save()
+    ctx.strokeStyle = Plot.tint(Plot.COLOR.counter, 0.5, 0.66)
+    ctx.lineWidth = Plot.LINE.hair
+    ctx.setLineDash([3, 4])
+    ctx.beginPath()
+    ctx.moveTo(L + 1, ey)
+    ctx.lineTo(ex, ey)
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.save()
+  ctx.fillStyle = Plot.COLOR.ink
+  ctx.beginPath()
+  ctx.arc(ex, ey, 4, 0, TAU)
+  ctx.fill()
+  ctx.restore()
+
+  const tag =
+    run.outcome === 'trap' ? `pocket floor: U = ${run.endU.toFixed(1)}, not 0` : 'U = 0 · goal reached'
+  const w = Plot.measure(ctx, tag, Plot.SIZE.tick, 600)
+  let tx: number
+  let ty: number
+  let align: 'left' | 'right'
+  if (run.outcome !== 'trap' || R - L < 420) {
+    /* Goal curves end at the lower right, so the top-right corner is free. */
+    tx = R - 6
+    ty = T + 14
+    align = 'right'
+  } else if (ex + 10 + w <= R - 4) {
+    tx = ex + 10
+    ty = Math.max(T + 10, Math.min(B - 10, ey - 15))
+    align = 'left'
+  } else {
+    tx = Math.min(R - 4 - w, Math.max(L + 4, ex - w / 2))
+    ty = Math.max(T + 10, Math.min(B - 10, ey - 26))
+    align = 'left'
+  }
+  sans(g, tag, tx, ty, align, Plot.COLOR.ink, Plot.SIZE.tick, 600, true)
+}
+
+const drawFieldEquations = (g: FigureCanvas, x: number, y: number): void => {
+  mathText(g, 'U_att = ½ k_a d^2', x, y, 'left', Plot.COLOR.muted, Plot.SIZE.tick, Plot.MONO)
+  mathText(g, 'U_rep = ½ k_r (1/ρ − 1/ρ_0)^2', x, y + 16, 'left', Plot.COLOR.muted, Plot.SIZE.tick, Plot.MONO)
+  mathText(g, 'active for ρ ≤ ρ_0', x, y + 32, 'left', Plot.COLOR.muted, Plot.SIZE.tick, Plot.MONO)
+}
+
+const potentialField: FigureSpec = {
   id: 'amr06-potential-field',
   title: 'The goal pulls, the obstacles push',
   summary:
-    'A potential over a small room: a quadratic bowl around the goal and inverse-distance hills around three obstacles. The gain slider changes how far the repulsion reaches, and the frames step from a weak field to one that can trap a local controller.',
-  goal: { x: 0.55, y: 0.3 },
-  obstacles: [
-    { x: 0.32, y: 0.55, r: 0.11 },
-    { x: 0.72, y: 0.68, r: 0.12 },
-    { x: 0.22, y: 0.32, r: 0.08 },
+    'A 10 m square room with a quadratic goal bowl and three thresholded repulsive hills. A gradient follower walks downhill from the start. A chart plots the potential along its path, so a local minimum appears as a curve that flattens above zero.',
+  controls: [
+    { kind: 'Slider', id: 'kr', label: 'Repulsion gain', min: 0.05, max: 3, step: 0.05, value: 0.4, unit: '' },
+    { kind: 'Slider', id: 'rho0', label: 'Influence radius', min: 1, max: 3.2, step: 0.1, value: 2.2, unit: ' m' },
   ],
-  gain: { kind: 'Slider', id: 'gain', label: 'Repulsion gain', min: 0.2, max: 3, step: 0.1, value: 1.2, unit: '×' },
   frames: [
-    { caption: 'A weak repulsion: the bowl dominates and the robot cuts close to the obstacles.', t: 0, params: { gain: 0.6 } },
-    { caption: 'A balanced field: the corridors between the hills are still connected to the goal.', t: 0, params: { gain: 1.6 } },
-    { caption: 'A strong repulsion: the hills merge into pockets, and a gradient follower can stall short of the goal.', t: 0, params: { gain: 2.8 } },
+    {
+      caption: 'Weak repulsion: the follower cuts close to the pillar and still reaches the goal.',
+      t: 0,
+      params: { kr: 0.1, rho0: 2.2 },
+    },
+    {
+      caption: 'Balanced repulsion: the follower swings wider around the pillar and reaches the goal.',
+      t: 0,
+      params: { kr: 0.4, rho0: 2.2 },
+    },
+    {
+      caption: 'Strong repulsion: the hills pinch off a pocket and the follower stalls 3.7 m short of the goal.',
+      t: 0,
+      params: { kr: 1.4, rho0: 2.2 },
+    },
   ],
-  height: (w) => (w < 560 ? 306 : 336),
-})
+  height: (w) => (w < FIELD_WIDE_MIN ? 520 : 400),
+  draw: (g, params) => {
+    const kr = numParam(params, 'kr', 0.4)
+    const rho0 = numParam(params, 'rho0', 2.2)
+    const run = followField(kr, rho0)
+    const top = figureClaim(
+      g,
+      'The goal pulls, the obstacles push',
+      'Goal pulls, obstacles push',
+      `repulsion gain k_r ${kr.toFixed(2)} · influence ρ₀ ${rho0.toFixed(1)} m`,
+      `k_r ${kr.toFixed(2)} · ρ₀ ${rho0.toFixed(1)} m`,
+    )
+    const goal = run.outcome === 'goal'
+    const statusColor = goal ? Plot.COLOR.system : Plot.COLOR.ink
+
+    if (g.w < FIELD_WIDE_MIN) {
+      const bx = 16
+      const by = top + 10
+      const size = Math.max(120, Math.min(176, g.w - 150))
+      drawFieldMap(g, run, bx, by, size, rho0)
+      sans(g, '10 m', bx + size, by + size + 12, 'right', Plot.COLOR.tick, Plot.SIZE.tick, 500)
+
+      const cx = bx + size + 14
+      sans(
+        g,
+        goal ? 'Goal reached' : run.outcome === 'trap' ? 'Stalled' : run.outcome,
+        cx,
+        by + 22,
+        'left',
+        statusColor,
+        Plot.SIZE.title,
+        600,
+      )
+      sans(
+        g,
+        goal ? `path ${run.s.toFixed(1)} m` : `stops ${run.endDist.toFixed(1)} m out`,
+        cx,
+        by + 44,
+        'left',
+        Plot.COLOR.muted,
+        Plot.SIZE.tick,
+        500,
+      )
+      sans(
+        g,
+        goal ? `closest ${run.minClear.toFixed(2)} m` : `F = ${run.endForce.toFixed(2)}`,
+        cx,
+        by + 62,
+        'left',
+        Plot.COLOR.muted,
+        Plot.SIZE.tick,
+        500,
+      )
+
+      drawFieldEquations(g, bx, by + size + 26)
+
+      const L = 54
+      const R = g.w - 16
+      const T = by + size + 100
+      const B = g.h - 52
+      drawFieldProfile(g, run, L, R, T, B)
+      return
+    }
+
+    /* Wide: room and trail on the left, profile chart on the right. */
+    const bx = 18
+    const by = top + 14
+    const size = 252
+    drawFieldMap(g, run, bx, by, size, rho0)
+    sans(g, '10 m', bx + size, by + size + 12, 'right', Plot.COLOR.tick, Plot.SIZE.tick, 500)
+    drawFieldEquations(g, bx, by + size + 32)
+
+    const L = 318
+    const R = g.w - 26
+    const T = top + 38
+    const B = top + 228
+    drawFieldProfile(g, run, L, R, T, B)
+
+    sans(
+      g,
+      goal ? 'Goal reached' : run.outcome === 'trap' ? 'Stalled at a local minimum' : `Outcome: ${run.outcome}`,
+      L,
+      B + 58,
+      'left',
+      statusColor,
+      16,
+      600,
+    )
+    const sub = goal
+      ? `path ${run.s.toFixed(1)} m · closest approach ${run.minClear.toFixed(2)} m`
+      : `stops ${run.endDist.toFixed(1)} m from the goal · F = ${run.endForce.toFixed(2)}`
+    sans(g, sub, L, B + 80, 'left', Plot.COLOR.muted, Plot.SIZE.tick, 500)
+    const note = 'The follower only moves downhill. A pocket is a valley floor above zero.'
+    if (Plot.measure(g.ctx, note, Plot.SIZE.tick, 500) <= R - L) {
+      sans(g, note, L, B + 104, 'left', Plot.COLOR.muted, Plot.SIZE.tick, 500)
+    }
+  },
+}
 
 /* ---------------------------------------------------------------------------
    Dynamic window — the velocities reachable and stoppable in one step
