@@ -140,6 +140,62 @@ export const amrKinematics: Article = {
       ],
     },
     {
+      id: 'bonus',
+      title: 'Bonus · Group Task 4: model the differential drive',
+      blocks: [
+        Block.Paragraph({
+          text: 'Group Task 4 asks for a mathematical model of a differential drive [^s22]. It also asks which components belong in the model, and what the base does when the wheel speeds match or differ. Figure 1 above shows the motion. This section gives the model.',
+        }),
+        Block.Math({
+          tex: 'V_i=r\\dot{\\varphi}_i.',
+          display: true,
+        }),
+        Block.Math({
+          tex: 'v=\\frac{V_L+V_R}{2},\\qquad \\omega=\\frac{V_R-V_L}{2l}.',
+          display: true,
+        }),
+        Block.Math({
+          tex: 'R=\\frac{v}{\\omega}=l\\,\\frac{V_L+V_R}{V_R-V_L}.',
+          display: true,
+        }),
+        Block.Paragraph({
+          text: 'The ICR sits on the axle at signed distance $R$ from $P$. A positive $R$ puts it to the left, a negative $R$ to the right, and $R=0$ puts it at $P$. The pose integrates as $\\dot{x}=v\\cos\\theta$, $\\dot{y}=v\\sin\\theta$, and $\\dot{\\theta}=\\omega$.',
+        }),
+        Block.Paragraph({
+          text: 'Here $V$ is wheel rim speed. If the task gives wheel angular speed, use $V_i=r\\dot{\\varphi}_i$ first.',
+        }),
+        Block.Table({
+          headers: ['Case', 'Forward speed', 'Yaw rate', 'Path of P'],
+          rows: [
+            ['$V_L=V_R=V\\neq0$', '$v=V$', '$\\omega=0$', 'straight line'],
+            ['$V_L=V_R=0$', '$v=0$', '$\\omega=0$', 'stationary, R undefined'],
+            ['$V_L\\neq V_R$', '$v=(V_L+V_R)/2$', '$\\omega=(V_R-V_L)/(2l)$', 'circular arc'],
+            ['$V_L=-V_R$', '$v=0$', '$\\omega=V_R/l$', 'spin in place, R = 0'],
+            ['One wheel at 0', '$v=V/2$', '$\\omega=\\pm V/(2l)$', 'pivot on the still wheel'],
+          ],
+          caption: 'Table 1 · The cases the task names, all from the same two equations. At equal speeds the ICR is at infinity unless the base is stationary. At opposite speeds the path collapses to a point.',
+          band: 'page',
+        }),
+        Block.List({
+          ordered: false,
+          items: [
+            'Two driven wheels with equal radius $r$ and rim speeds $V_L$ and $V_R$.',
+            'The chassis, the common axle, the track $2l$, and the midpoint $P$.',
+            'A passive caster, which supports the base but adds no drive.',
+            'The pose $(x,y,\\theta)$ in the world frame and the body frame at $P$.',
+            'The no-slip constraint $v_y=0$, because a standard wheel cannot slide sideways.',
+            'The ICR and the signed radius $R$.',
+            'Time, because constant speeds integrate to closed-form $\\theta(t)$, $x(t)$, and $y(t)$.',
+          ],
+        }),
+        Block.Callout({
+          tone: 'Note',
+          title: 'Try the cases',
+          text: 'Figure 1 above has sliders for both wheel speeds and the track. Set them equal for a straight line, cross them for a spin, and lock one at zero for a pivot. [Open the extended lab](/design/differential-drive.html) for presets, wheel traces, and live substitutions.',
+        }),
+      ],
+    },
+    {
       id: 'check',
       title: 'Check yourself',
       blocks: [
@@ -168,6 +224,7 @@ export const amrKinematics: Article = {
     { id: 's18', text: 'Lecture 04, slide 18: linear motion from the two wheel speeds, including the no-sideways condition.' },
     { id: 's20', text: 'Lecture 04, slide 20: angular motion, the instantaneous centre of rotation, and the distance from the base to it.' },
     { id: 's21', text: 'Lecture 04, slide 21: the complete forward kinematics model of a differential-drive platform.' },
+    { id: 's22', text: 'Lecture 04, slide 22: the differential-drive group activity, with wheel radius, track, and initial pose parameters.' },
     { id: 's27', text: 'Lecture 04, slide 27: rolling and sliding constraints on instantaneous wheel motion.' },
     { id: 's39', text: 'Lecture 04, slide 39: degree of maneuverability as the sum of mobility and steerability.' },
     { id: 's41', text: 'Lecture 04, slide 41: holonomic and nonholonomic constraints, with the standard-wheel sliding constraint as the nonholonomic example.' },

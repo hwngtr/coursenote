@@ -70,9 +70,9 @@ const shareParts = (article: Article): Readonly<{ kicker: string; title: string 
    - [@key] Distill citation hover-box
    - [^id] Distill footnote hover-box
    - **bold** lead-in emphasis
-   - [label](https://...) monochrome prose link */
+   - [label](https://...) or [label](/path) monochrome prose link */
 const RICH_TOKEN_RE =
-  /(\$[^$]+\$|\[@[A-Za-z0-9_-]+\]|\[\^[A-Za-z0-9_-]+\]|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g
+  /(\$[^$]+\$|\[@[A-Za-z0-9_-]+\]|\[\^[A-Za-z0-9_-]+\]|\*\*[^*]+\*\*|\[[^\]]+\]\((?:https?:\/\/|\/)[^)]+\))/g
 
 const richText = (
   text: string,
@@ -120,12 +120,14 @@ const richText = (
     if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
       return h.strong([], [part.slice(2, -2)])
     }
-    const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(part)
+    const linkMatch = /^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)]+)\)$/.exec(part)
     if (linkMatch) {
-      return h.a(
-        [h.Href(linkMatch[2]!), h.Target('_blank'), h.Rel('noopener noreferrer')],
-        [linkMatch[1]!],
-      )
+      const href = linkMatch[2]!
+      const leavesReader = /^https?:/.test(href) || href.startsWith('/')
+      const attrs = leavesReader
+        ? [h.Href(href), h.Target('_blank'), h.Rel('noopener noreferrer')]
+        : [h.Href(href)]
+      return h.a(attrs, [linkMatch[1]!])
     }
     return part
   })
