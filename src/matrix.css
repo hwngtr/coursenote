@@ -499,7 +499,7 @@ body > #root { position: relative; z-index: 1; }
 
 .figure-controls {
   background: var(--stage);
-  border-bottom: var(--hair) solid var(--stage-line);
+  border-top: var(--hair) solid var(--stage-line);
   color: var(--stage-muted);
   font-family: var(--font-mono);
   font-size: 9.5px;

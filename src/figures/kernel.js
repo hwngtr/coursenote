@@ -96,6 +96,7 @@
       var size = measure();
       if (!size) return;
       var dpr = global.devicePixelRatio || 1;
+      lastDpr = dpr;
       var deviceW = Math.round(size.w * dpr);
       var deviceH = Math.round(size.h * dpr);
 
@@ -139,8 +140,33 @@
         }
         if (ro) ro.disconnect();
         else global.removeEventListener('resize', api.redraw);
+        if (typeof dprQuery !== 'undefined' && dprQuery) dprQuery.removeEventListener('change', onDprChange);
+        global.removeEventListener('focus', recheckDpr);
+        if (global.document) global.document.removeEventListener('visibilitychange', recheckDpr);
       },
     };
+
+    /* Gate 5 (tweet 7): DPR can change without a CSS-pixel resize
+       (monitor move at another scale); watch the resolution query and
+       repaint at the new backing-store scale. Removed in dispose(). */
+    var dprQuery = null;
+    var onDprChange = function () { api.redraw(); watchDpr(); };
+    var watchDpr = function () {
+      if (dprQuery) dprQuery.removeEventListener('change', onDprChange);
+      if (!global.matchMedia) { dprQuery = null; return; }
+      dprQuery = global.matchMedia('(resolution: ' + (global.devicePixelRatio || 1) + 'dppx)');
+      dprQuery.addEventListener('change', onDprChange);
+    };
+    watchDpr();
+
+    /* Belt-and-braces (see kernel comment in the A variant): recheck DPR
+       on focus/visibility return; dispose() removes these listeners. */
+    var lastDpr = global.devicePixelRatio || 1;
+    var recheckDpr = function () {
+      if ((global.devicePixelRatio || 1) !== lastDpr) api.redraw();
+    };
+    global.addEventListener('focus', recheckDpr);
+    if (global.document) global.document.addEventListener('visibilitychange', recheckDpr);
 
     if (global.ResizeObserver) {
       ro = new ResizeObserver(function (entries) {

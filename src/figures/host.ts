@@ -300,7 +300,12 @@ export class FigureViewElement extends HTMLElement {
       queueProbe()
     }
     canvas.addEventListener('pointermove', setPointer, { passive: true })
-    canvas.addEventListener('pointerdown', setPointer, { passive: true })
+    canvas.addEventListener('pointerdown', (event) => {
+      /* Gate 5 (tweet 14): lock the pointer to the canvas so a drag that
+         slides off it keeps tracking instead of dropping the probe. */
+      try { canvas.setPointerCapture(event.pointerId) } catch { /* inactive pointer */ }
+      setPointer(event)
+    }, { passive: true })
     canvas.addEventListener('pointerleave', () => {
       this.#pointer = { x: 0, y: 0, inside: false }
       queueProbe()
@@ -377,8 +382,10 @@ export class FigureViewElement extends HTMLElement {
     }
 
     const parts: Array<HTMLElement> = []
-    if (!this.#compact && controls.childElementCount > 0) parts.push(controls)
     parts.push(canvas)
+    /* Gate 5 (tweet 10): controls below the visual, so a mobile finger
+       never reaches over (and obscures) the figure it is driving. */
+    if (!this.#compact && controls.childElementCount > 0) parts.push(controls)
     if (story) parts.push(story)
     this.replaceChildren(...parts)
 
